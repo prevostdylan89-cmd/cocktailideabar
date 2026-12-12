@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cocktail Idea Bar</title>
+<meta name="claude:search" content="Application de cocktails qui regroupe 65 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
+<meta name="description" content="Fiches cocktails et idées selon ce que tu as dans ton bar.">
+<meta name="theme-color" content="#1c0d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Idea Bar">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 8h28L21 22v9h6v3H13v-3h6v-9z" fill="currentColor"/><circle cx="29" cy="9" r="5" fill="none" stroke="var(--mint)" stroke-width="2.5"/></svg>
+    <span>Cocktail <b>Idea Bar</b></span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-fiches" data-view="fiches" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z M8 9h8 M8 13h8 M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>Fiches</span></button>
+    <button role="tab" id="tab-bar" data-view="bar" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v4l2 3v13H7V9l2-3z M7 13h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span>Mon bar</span><span id="barCount" class="pill">0</span></button>
+  </nav>
+</header>
+
+<main>
+  <section id="view-fiches" class="view">
+    <div class="hero">
+      <div class="herotext">
+        <h1>65 cocktails.<br><em>Lequel ce soir ?</em></h1>
+        <p>Toutes les fiches EBS : verre, glace, technique, doses et déco.</p>
+        <div class="searchbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <input id="q" type="search" placeholder="Chercher un cocktail, ex. Mai Tai" autocomplete="off" aria-label="Chercher un cocktail">
+        </div>
+        <button class="lucky" id="lucky">Surprends-moi</button>
+      </div>
+      <div class="shelf" id="shelf" aria-hidden="true"></div>
+    </div>
+    <div class="chips scrollx" id="baseF"></div>
+    <p class="count" id="ficheCount"></p>
+    <ul class="cards" id="list"></ul>
+  </section>
+
+  <section id="view-bar" class="view" hidden>
+    <div class="barhead">
+      <h1>Mon bar</h1>
+      <p>Coche ce que tu as. Je te dis ce que tu peux servir.</p>
+      <div class="stats">
+        <div><b id="sHave">0</b><span>ingrédients</span></div>
+        <div class="ok"><b id="sOk">0</b><span>prêts à servir</span></div>
+        <div class="m1"><b id="sM1">0</b><span>à 1 ingrédient près</span></div>
+      </div>
+    </div>
+    <div class="seg mobile-only" id="barSeg">
+      <button data-p="stock" aria-pressed="true">Mes ingrédients</button>
+      <button data-p="results" aria-pressed="false">Cocktails possibles <span id="okCount" class="pill">0</span></button>
+    </div>
+    <div class="bargrid">
+      <div class="pane" id="pane-stock">
+        <div class="panehead">
+          <h2>Mes ingrédients</h2>
+          <button class="ghost" id="clearBar">Tout décocher</button>
+        </div>
+        <div class="searchbox small">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <input id="iq" type="search" placeholder="Filtrer les ingrédients" autocomplete="off" aria-label="Filtrer les ingrédients">
+        </div>
+        <div id="stock"></div>
+      </div>
+      <div class="pane" id="pane-results">
+        <div class="filters">
+          <div>
+            <span class="lbl">Afficher</span>
+            <div class="seg" id="missF">
+              <button data-m="0" aria-pressed="true">100 % prêts</button>
+              <button data-m="1" aria-pressed="false">+ il manque 1</button>
+              <button data-m="2" aria-pressed="false">+ il manque 2</button>
+            </div>
+          </div>
+          <div class="row2">
+            <label id="missCatWrap"><span class="lbl">Ce qui manque est</span><select id="missCat"></select></label>
+            <label><span class="lbl">Trier</span>
+              <select id="sort"><option value="miss">Prêts d'abord</option><option value="az">Nom A → Z</option><option value="n">Numéro EBS</option></select>
+            </label>
+          </div>
+          <div>
+            <span class="lbl">Base</span>
+            <div class="chips" id="baseB"></div>
+          </div>
+        </div>
+        <div id="buy"></div>
+        <div id="results"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <article class="panel" role="dialog" aria-modal="true" aria-labelledby="dName">
+    <button class="close" data-close aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <div id="detail"></div>
+  </article>
+</div>
+
+<script src="data.js"></script>
+<script src="glass.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

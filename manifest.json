@@ -1,0 +1,17 @@
+{
+  "name": "Cocktail Idea Bar",
+  "short_name": "Idea Bar",
+  "description": "Fiches cocktails EBS et idées selon ce que tu as dans ton bar.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1c0d18",
+  "theme_color": "#1c0d18",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
