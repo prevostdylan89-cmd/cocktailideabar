@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cocktail Idea Bar</title>
-<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
+<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
 <meta name="description" content="Fiches cocktails et idées selon ce que tu as dans ton bar.">
 <meta name="theme-color" content="#1c0d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,6 +33,9 @@
     <button role="tab" id="tab-bar" data-view="bar" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v4l2 3v13H7V9l2-3z M7 13h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
       <span>Mon bar</span><span id="barCount" class="pill">0</span></button>
+    <button role="tab" id="tab-crea" data-view="crea" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.4L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span>Création</span></button>
   </nav>
 </header>
 
@@ -112,6 +115,59 @@
       </div>
     </div>
   </section>
+  <section id="view-crea" class="view" hidden>
+    <div class="barhead">
+      <h1>Atelier création</h1>
+      <p>Touche un arôme sur la roue, choisis une structure, dose : la jauge te dit si c'est équilibré.</p>
+    </div>
+    <div class="creagrid">
+      <div class="pane">
+        <div class="wheelbox">
+          <svg id="wheel" viewBox="0 0 460 460" role="group" aria-label="Roue des saveurs"></svg>
+        </div>
+        <div id="aroma" class="aromapanel"></div>
+      </div>
+      <div class="pane">
+        <div class="seg" id="creaMode">
+          <button data-m="all" aria-pressed="true">Tous les ingrédients</button>
+          <button data-m="bar" aria-pressed="false">Seulement Mon bar</button>
+        </div>
+        <div class="block">
+          <span class="lbl">Structure</span>
+          <div class="tpls" id="tpls"></div>
+        </div>
+        <div class="block">
+          <span class="lbl">Verre</span>
+          <div class="glasses" id="glasses"></div>
+          <p class="hint" id="glassHint"></p>
+        </div>
+        <div class="preview">
+          <div class="pglass" id="pglass"></div>
+          <div class="gauges" id="gauges"></div>
+        </div>
+        <div class="block">
+          <div class="panehead"><span class="lbl">Recette</span><button class="ghost" id="dose">Ajuster à la dose recommandée</button></div>
+          <ul class="rows" id="rows"></ul>
+          <div class="addrow">
+            <select id="addSel" aria-label="Ajouter un ingrédient"></select>
+          </div>
+          <ul class="advice" id="advice"></ul>
+        </div>
+        <div class="block meta2">
+          <label><span class="lbl">Nom du cocktail</span><input id="cName" type="text" placeholder="Ma création" autocomplete="off"></label>
+          <div class="row2">
+            <label><span class="lbl">Technique</span><select id="cTech"></select></label>
+            <label><span class="lbl">Glace</span><select id="cIce"><option>Sans glace</option><option>Cubes</option><option>Pilée</option><option>Gros cube</option></select></label>
+          </div>
+          <label><span class="lbl">Décoration</span><input id="cDeco" type="text" placeholder="ex. Orange Zest" autocomplete="off"></label>
+          <label><span class="lbl">Notes</span><input id="cNotes" type="text" placeholder="Idée, histoire, variante…" autocomplete="off"></label>
+          <div class="actions"><button class="primary" id="save">Enregistrer</button><button class="ghost" id="reset">Nouvelle création</button></div>
+        </div>
+      </div>
+    </div>
+    <h2 class="group">Mes créations</h2>
+    <ul class="cards" id="mine"></ul>
+  </section>
 </main>
 
 <div id="sheet" class="sheet" hidden>
@@ -124,6 +180,8 @@
 
 <script src="data.js"></script>
 <script src="glass.js"></script>
+<script src="flavors.js"></script>
 <script src="app.js"></script>
+<script src="crea.js"></script>
 </body>
 </html>

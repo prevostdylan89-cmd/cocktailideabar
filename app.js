@@ -47,6 +47,7 @@ function setView(v){
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
   $('#view-fiches').hidden = v !== 'fiches';
   $('#view-bar').hidden = v !== 'bar';
+  $('#view-crea').hidden = v !== 'crea';
   persist();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { setView(b.dataset.view); scrollTo(0,0) });
@@ -250,7 +251,9 @@ $('#pane-results').onclick = e => {
 function changed(){
   $('#barCount').textContent = bar.size;
   persist(); renderStock(); renderResults(); renderFiches();
+  window.CIB.hooks.forEach(f => f());
 }
+window.CIB = {bar, esc, norm, hooks:[], setView, openDetail};
 
 /* ---------- Démarrage ---------- */
 baseChips($('#baseF'), fBases, renderFiches);
