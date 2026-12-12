@@ -254,3 +254,13 @@ input[type=text]{width:100%;min-height:48px;padding:10px 14px;border-radius:14px
 input[type=text]:focus{outline:0;border-color:var(--accent)}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
 #view-crea>.group{margin-top:34px}
+.gchip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:42px;font-weight:700;font-size:14px}
+.gchip.on{background:var(--ink);color:var(--bg)}
+.aprof{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:16px;padding:10px 12px;margin-top:8px;display:grid;gap:6px;background:var(--card)}
+.aph{display:flex;align-items:center;gap:8px}.aph i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.aph b{font-size:16px}.aph small{color:var(--soft);font-size:13px}.aph .x{margin-left:auto}
+.mini{font-size:12px;color:var(--soft);font-weight:700;display:block;margin:2px 0 0}
+p.mini{margin-top:8px;font-weight:500}
+.pchip.inr{border-color:var(--accent);color:var(--accent2);opacity:1}
+.barinfo{margin:8px 2px 0;font-size:14px}.barinfo b{color:var(--ink)}
+.linkbtn{border:0;background:none;color:var(--mint);font-weight:700;padding:6px 2px;text-decoration:underline}

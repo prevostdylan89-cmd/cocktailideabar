@@ -10,6 +10,7 @@ const FAMS = [
   {id:'menthe',name:'Menthe',pairs:['citron_vert','chocolat','canne','raisin','pamplemousse','framboise'],prod:['mint','menthe_b','menthe_v']},
   {id:'basilic',name:'Basilic',pairs:['citron','framboise','pomme','gingembre','pamplemousse'],prod:['basil']},
   {id:'herbes',name:'Herbes alpines',pairs:['citron','miel','pomme','amer_herbes','vermouth'],prod:['chartreuse_v','chartreuse_j','benedictine']},
+  {id:'genievre',name:'Genièvre',pairs:['citron','quinquina','pamplemousse','sureau','vermouth'],prod:['gin','old_tom']},
   {id:'anis',name:'Anis',pairs:['citron','menthe','chene','cerise','vermouth'],prod:['absinthe']}]},
  {id:'floral',name:'Floral',color:'#b48cff',aromas:[
   {id:'sureau',name:'Sureau',pairs:['citron','pamplemousse','menthe','raisin','pomme','peche'],prod:['elderflower_liq','elderflower_cordial']},
@@ -109,3 +110,15 @@ const GLASSES = [
   {id:'shot',name:'Shooter',g:'Shooter',cap:60,spirit:[20,30],total:[30,50],ice:'Sans glace'}
 ];
 const TECHS = ['Shake & Fine Strain','Shake & Strain','Stir & Julep Strain','Build','Build & Stir','Muddle, Build & Churn','Dry Shake, Shake & Strain','Layer in Order'];
+
+// Saveurs recherchées : filtre de départ de l'atelier.
+const GOALS = [
+  {id:'acide',name:'Acidulé',test:a => a.t.acide >= .2},
+  {id:'sucre',name:'Sucré',test:a => a.t.sucre >= .3},
+  {id:'amer',name:'Amer',test:a => a.t.amer >= .1},
+  {id:'umami',name:'Umami & salé',test:a => a.fam.id === 'umami'},
+  {id:'fruite',name:'Fruité',test:a => ['rouges','verger','tropical'].includes(a.fam.id) || ['orange','pamplemousse'].includes(a.id)},
+  {id:'epice',name:'Épicé',test:a => a.fam.id === 'epice' || a.id === 'piment'},
+  {id:'frais',name:'Frais & herbacé',test:a => ['herbace','floral'].includes(a.fam.id)},
+  {id:'gourmand',name:'Gourmand',test:a => ['doux','torrefie'].includes(a.fam.id)}
+];

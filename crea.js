@@ -3,18 +3,55 @@ const $ = s => document.querySelector(s);
 const {esc} = window.CIB;
 const bar = window.CIB.bar;
 const AR = {}; FAMS.forEach((f, fi) => f.aromas.forEach(a => { a.fam = f; a.fi = fi; AR[a.id] = a; }));
+// Goût dominant de chaque arôme, calculé sur ses produits (hors bitters, servis en traits)
+Object.values(AR).forEach(a => {
+  const base = a.prod.filter(k => !['bitters','liqueurs'].includes(ING[k][0]));
+  const ps = (base.length ? base : a.prod.filter(k => ING[k][0] !== 'bitters')).map(k => profOf(k));
+  a.t = {acide: Math.max(0, ...ps.map(p => p[2])), sucre: Math.max(0, ...ps.map(p => p[1])), amer: Math.max(0, ...ps.map(p => p[3]))};
+  const top = Object.entries({acide: a.t.acide / .2, sucre: a.t.sucre / .3, amer: a.t.amer / .1}).sort((x, y) => y[1] - x[1])[0];
+  a.main = top[1] >= 1 ? top[0] : null;
+  a.goals = GOALS.filter(g => g.test(a)).map(g => g.id);
+});
+const isDrink = k => ['spirits','liqueurs','aperitifs'].includes(ING[k][0]);
 const CATNAME = Object.fromEntries(CATS);
 const CATCOL = {spirits:'#ff9e5e',liqueurs:'#ff6f9a',aperitifs:'#e0564f',bitters:'#c78bff',sirops:'#ffc65c',jus:'#c9f27a',softs:'#7fd6ff',frais:'#7fe0c0'};
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 const fmt = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
 
-const blank = () => ({id:null, tpl:'sour', glass:'coupe', tech:'Shake & Fine Strain', ice:'Sans glace', rows:[], name:'', deco:'', notes:'', aromas:[], focus:null});
+const blank = () => ({id:null, goals:[], tpl:'libre', glass:'coupe', tech:'Shake & Fine Strain', ice:'Sans glace', rows:[], name:'', deco:'', notes:'', aromas:[], focus:null});
 let st = Object.assign(blank(), load('cib.draft.v1', {}));
 let mode = load('cib.creamode.v1', 'all');
 let mine = load('cib.creations.v1', []);
 const persist = () => save('cib.draft.v1', st);
 const ok = k => mode === 'all' || bar.has(k);
+
+/* ---------- Harmonisation ---------- */
+// Propositions pour compléter le profil : accords des arômes choisis (ou arômes qui apportent la saveur voulue),
+// sans les familles déjà prises ni un goût dominant déjà couvert (un agrume suffit pour l'acidité).
+function suggestions(){
+  const sel = st.aromas.map(id => AR[id]);
+  const famTaken = new Set(sel.map(a => a.fam.id));
+  const tasteTaken = new Set(sel.map(a => a.main).filter(Boolean));
+  const goalsLeft = st.goals.filter(g => !sel.some(a => a.goals.includes(g)));
+  let pool;
+  if (sel.length){
+    const score = {};
+    Object.values(AR).forEach(a => {
+      const p = sel.filter(s => s.pairs.includes(a.id) || a.pairs.includes(s.id)).length;
+      const g = goalsLeft.some(x => a.goals.includes(x));
+      if (p) score[a.id] = p + (g ? 1.5 : 0);
+      else if (g && sel.some(s => near(s, a))) score[a.id] = 1;
+    });
+    pool = Object.entries(score).map(([id, s]) => [AR[id], s]);
+  } else if (st.goals.length){
+    pool = Object.values(AR).filter(a => st.goals.some(g => a.goals.includes(g))).map(a => [a, st.goals.filter(g => a.goals.includes(g)).length]);
+  } else return [];
+  return pool.filter(([a]) => !st.aromas.includes(a.id) && !famTaken.has(a.fam.id) && !(a.main && tasteTaken.has(a.main)) && a.prod.some(ok))
+    .sort((x, y) => y[1] - x[1] || x[0].name.localeCompare(y[0].name, 'fr')).map(([a]) => a);
+}
+const near = (x, y) => x.pairs.includes(y.id) || y.pairs.includes(x.id) || x.fi === y.fi || Math.abs(x.fi - y.fi) === 1 || Math.abs(x.fi - y.fi) === FAMS.length - 1;
+const profileKeys = () => [...new Set(st.aromas.flatMap(id => AR[id].prod))];
 
 /* ---------- Roue ---------- */
 const CX = 230, R0 = 60, R1 = 64, R2 = 114, R3 = 118, R4 = 224, RL = 89;
@@ -43,7 +80,8 @@ FAMS.forEach((f, fi) => {
 
 function drawWheel(){
   const foc = st.focus && AR[st.focus];
-  const lit = foc ? new Set([foc.id, ...foc.pairs, ...st.aromas]) : null;
+  const sug = suggestions(), sugSet = new Set(sug.map(a => a.id));
+  const lit = st.aromas.length || st.goals.length ? new Set([...st.aromas, ...sugSet]) : null;
   let s = `<defs>${FAMS.map(f => { const m = (f.a0 + f.a1) / 2, low = Math.sin(m) > .2;
     return low ? `<path id="fp-${f.id}" d="M${pt(RL-4,f.a1).join(' ')}A${RL-4} ${RL-4} 0 0 0 ${pt(RL-4,f.a0).join(' ')}"/>` : `<path id="fp-${f.id}" d="M${pt(RL+4,f.a0).join(' ')}A${RL+4} ${RL+4} 0 0 1 ${pt(RL+4,f.a1).join(' ')}"/>`; }).join('')}</defs>`;
   s += FAMS.map(f => {
@@ -52,7 +90,7 @@ function drawWheel(){
       <text class="flbl" fill="${lum(f.color) > 150 ? '#1a0a14' : '#fff'}"><textPath href="#fp-${f.id}" startOffset="50%" text-anchor="middle">${esc(SHORT[f.id] || f.name)}</textPath></text></g>`;
   }).join('');
   s += FAMS.flatMap(f => f.aromas).map(ar => {
-    const on = st.aromas.includes(ar.id), isF = foc && foc.id === ar.id, pair = foc && foc.pairs.includes(ar.id);
+    const on = st.aromas.includes(ar.id), isF = foc && foc.id === ar.id, pair = sugSet.has(ar.id);
     const dim = lit && !lit.has(ar.id);
     const mid = (ar.a0 + ar.a1) / 2, deg = mid * 180 / Math.PI, left = deg > 90 && deg < 270;
     const [tx, ty] = pt(R3 + 10, mid);
@@ -62,49 +100,55 @@ function drawWheel(){
       <text x="${tx}" y="${ty}" transform="rotate(${left ? deg + 180 : deg} ${tx} ${ty})" text-anchor="${left ? 'end' : 'start'}" dominant-baseline="central" fill="${lum(ar.color) > 140 ? '#1a0a14' : '#fff'}">${esc(ar.name)}</text></g>`;
   }).join('');
   s += `<circle cx="${CX}" cy="${CX}" r="${R0}" fill="var(--bg2)" stroke="rgba(255,255,255,.12)"/>`;
-  s += foc ? `<text class="ctr1" x="${CX}" y="${CX - 6}" text-anchor="middle">${esc(foc.name)}</text><text class="ctr2" x="${CX}" y="${CX + 16}" text-anchor="middle">${esc(foc.fam.name)}</text>`
+  s += st.aromas.length > 1 ? `<text class="ctr1" x="${CX}" y="${CX - 6}" text-anchor="middle">${st.aromas.length} arômes</text><text class="ctr2" x="${CX}" y="${CX + 16}" text-anchor="middle">${esc(sug.length ? sug.length + ' accords possibles' : 'profil complet')}</text>`
+    : foc ? `<text class="ctr1" x="${CX}" y="${CX - 6}" text-anchor="middle">${esc(foc.name)}</text><text class="ctr2" x="${CX}" y="${CX + 16}" text-anchor="middle">${esc(foc.fam.name)}</text>`
            : `<text class="ctr2" x="${CX}" y="${CX - 4}" text-anchor="middle">Touche</text><text class="ctr2" x="${CX}" y="${CX + 14}" text-anchor="middle">un arôme</text>`;
   $('#wheel').innerHTML = s;
 }
 function pick(id){
-  st.focus = id;
-  if (!st.aromas.includes(id)) st.aromas = [...st.aromas, id].slice(-4);
-  persist(); drawWheel(); drawAroma(); drawAdvice();
+  if (st.aromas.includes(id)){ st.aromas = st.aromas.filter(x => x !== id); st.focus = st.aromas.at(-1) || null; }
+  else { st.aromas = [...st.aromas, id].slice(-5); st.focus = id; }
+  persist(); drawWheel(); drawAroma(); drawAll();
 }
 $('#wheel').onclick = e => { const g = e.target.closest('[data-a]'); if (g) pick(g.dataset.a); };
 $('#wheel').onkeydown = e => { const g = e.target.closest('[data-a]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g.dataset.a); } };
 
 /* ---------- Panneau arôme ---------- */
-function drawAroma(){
-  const foc = st.focus && AR[st.focus];
-  const prof = st.aromas.length ? `<div class="sub"><span class="lbl">Ton profil</span><div class="chips">${st.aromas.map(id =>
-    `<button class="achip on" data-rm="${id}" style="--c:${AR[id].color}">${esc(AR[id].name)} ×</button>`).join('')}</div></div>` : '';
-  if (!foc){
-    $('#aroma').innerHTML = `<p class="hint">Chaque couleur est une famille de saveurs. Les familles voisines sur la roue s'accordent naturellement ; à l'opposé, c'est un accord plus audacieux.</p>
-      <button class="primary" id="inspire">Inspire-moi</button>${prof}`;
-    return;
-  }
-  const prods = foc.prod.map(k => {
-    const have = bar.has(k), can = ok(k);
-    return `<button class="pchip${have ? ' have' : ''}" data-add="${k}" ${can ? '' : 'disabled'} style="--c:${CATCOL[ING[k][0]]}">${have ? '✓ ' : '+ '}${esc(ING[k][1])}</button>`;
+function prodChips(keys){
+  return keys.map(k => {
+    const have = bar.has(k), can = ok(k), inR = st.rows.some(r => r.k === k);
+    return `<button class="pchip${have ? ' have' : ''}${inR ? ' inr' : ''}" data-add="${k}" ${can && !inR ? '' : 'disabled'} style="--c:${CATCOL[ING[k][0]]}">${inR ? '✓ dans la recette · ' : have ? '✓ ' : '+ '}${esc(ING[k][1])}</button>`;
   }).join('');
+}
+function drawAroma(){
   const sel = st.aromas.map(id => AR[id]);
-  const onCard = COCKTAILS.filter(c => sel.every(ar => c.ing.some(l => ar.prod.some(k => l[2].replace('?','').split(/[|+]/).includes(k))))).slice(0, 8);
-  $('#aroma').innerHTML = `
-    <div class="ahead"><i style="background:${foc.color}"></i><div><h3>${esc(foc.name)}</h3><span>${esc(foc.fam.name)}</span></div>
-      <button class="ghost" id="inspire">Inspire-moi</button></div>
-    <div class="sub"><span class="lbl">Se marie avec</span><div class="chips">${foc.pairs.map(id =>
-      `<button class="achip${st.aromas.includes(id) ? ' on' : ''}" data-a="${id}" style="--c:${AR[id].color}">${esc(AR[id].name)}</button>`).join('')}</div></div>
-    <div class="sub"><span class="lbl">Dans la bouteille ${mode === 'bar' ? '(ton bar)' : ''}</span><div class="chips">${prods}</div></div>
-    ${prof}
+  const sug = suggestions();
+  const covered = g => sel.some(a => a.goals.includes(g));
+  const goals = `<div class="sub"><span class="lbl">1. Quelle saveur veux-tu ?</span><div class="chips">${GOALS.map(g =>
+    `<button class="gchip${st.goals.includes(g.id) ? ' on' : ''}" data-g="${g.id}">${st.goals.includes(g.id) && covered(g.id) ? '✓ ' : ''}${esc(g.name)}</button>`).join('')}</div></div>`;
+  const prof = sel.length ? `<div class="sub"><span class="lbl">2. Ton profil et ce qui l'apporte</span>${sel.map(a => {
+      const drinks = a.prod.filter(k => isDrink(k)), other = a.prod.filter(k => !isDrink(k));
+      return `<div class="aprof" style="--c:${a.color}"><div class="aph"><i></i><b>${esc(a.name)}</b><small>${esc(a.fam.name)}${a.main ? ' · ' + {acide:'acide',sucre:'sucré',amer:'amer'}[a.main] : ''}</small><button class="x" data-rm="${a.id}" aria-label="Retirer">×</button></div>
+        ${drinks.length ? `<span class="mini">Alcools & liqueurs</span><div class="chips">${prodChips(drinks)}</div>` : ''}
+        ${other.length ? `<span class="mini">Jus, sirops & frais</span><div class="chips">${prodChips(other)}</div>` : ''}</div>`;
+    }).join('')}</div>`
+    : `<p class="hint">Choisis une saveur ci-dessus, ou touche directement un arôme sur la roue. Touche-le à nouveau pour le retirer.</p>`;
+  const next = (sel.length || st.goals.length) ? `<div class="sub"><span class="lbl">${sel.length ? '3. Pour compléter (accords harmonieux)' : 'Arômes qui apportent cette saveur'}</span>${sug.length ? `<div class="chips">${sug.slice(0, 14).map(a =>
+    `<button class="achip" data-a="${a.id}" style="--c:${a.color}">+ ${esc(a.name)}${a.goals.some(g => st.goals.includes(g) && !covered(g)) ? ' ★' : ''}</button>`).join('')}</div>` : '<p class="hint">Ton profil est complet : rien d\'autre ne s\'accorde sans répéter un goût déjà présent.</p>'}
+    ${sel.length ? '<p class="mini">Les familles et goûts déjà présents sont retirés. ★ = apporte une saveur que tu as demandée.</p>' : ''}</div>` : '';
+  const onCard = sel.length ? COCKTAILS.filter(c => sel.every(ar => c.ing.some(l => ar.prod.some(k => l[2].replace('?','').split(/[|+]/).includes(k))))).slice(0, 8) : [];
+  $('#aroma').innerHTML = `${goals}${prof}${next}
     ${onCard.length ? `<div class="sub"><span class="lbl">Déjà sur la carte avec ce profil</span><div class="chips">${onCard.map(c =>
-      `<button class="chip" data-open="${c.n}">${esc(c.name)}</button>`).join('')}</div></div>` : ''}`;
+      `<button class="chip" data-open="${c.n}">${esc(c.name)}</button>`).join('')}</div></div>` : ''}
+    <div class="actions"><button class="ghost" id="inspire">Inspire-moi</button>${sel.length || st.goals.length ? '<button class="ghost" id="clearA">Effacer le profil</button>' : ''}</div>`;
 }
 $('#aroma').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'inspire') return inspire();
+  if (b.id === 'clearA'){ st.aromas = []; st.goals = []; st.focus = null; persist(); drawWheel(); drawAroma(); drawAll(); return; }
+  if (b.dataset.g){ st.goals = st.goals.includes(b.dataset.g) ? st.goals.filter(x => x !== b.dataset.g) : [...st.goals, b.dataset.g]; persist(); drawWheel(); drawAroma(); drawAdvice(); return; }
   if (b.dataset.a) return pick(b.dataset.a);
-  if (b.dataset.rm){ st.aromas = st.aromas.filter(x => x !== b.dataset.rm); if (st.focus === b.dataset.rm) st.focus = st.aromas.at(-1) || null; persist(); drawWheel(); drawAroma(); drawAdvice(); return; }
+  if (b.dataset.rm) return pick(b.dataset.rm);
   if (b.dataset.add) return addIng(b.dataset.add);
   if (b.dataset.open) return window.CIB.openDetail(+b.dataset.open);
 };
@@ -136,24 +180,28 @@ $('#glasses').onclick = e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   st.glass = b.dataset.g; st.ice = GLASSES.find(g => g.id === st.glass).ice; drawAll();
 };
+$('#barInfo').onclick = e => { if (e.target.id === 'toBar'){ window.CIB.setView('bar'); scrollTo(0, 0); } };
 $('#creaMode').onclick = e => {
   const b = e.target.closest('[data-m]'); if (!b) return;
-  mode = b.dataset.m; save('cib.creamode.v1', mode); drawAll();
+  mode = b.dataset.m; save('cib.creamode.v1', mode); drawWheel(); drawAroma(); drawAll();
 };
 
 /* ---------- Recette ---------- */
 function options(sel, roleId){
   const keys = roleId ? roleKeys(roleId) : Object.keys(ING);
-  return CATS.map(([c, name]) => {
-    const ks = keys.filter(k => ING[k][0] === c && (ok(k) || k === sel));
-    return ks.length ? `<optgroup label="${esc(name)}">${ks.map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(ING[k][1])}${bar.has(k) ? ' ✓' : ''}</option>`).join('')}</optgroup>` : '';
+  const sugg = profileKeys().filter(k => keys.includes(k) && ok(k) && (k === sel || !st.rows.some(r => r.k === k)));
+  const opt = k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(ING[k][1])}${bar.has(k) ? ' ✓' : ''}</option>`;
+  const top = sugg.length ? `<optgroup label="★ Pour ton profil (${esc(st.aromas.map(id => AR[id].name).join(', '))})">${sugg.map(opt).join('')}</optgroup>` : '';
+  return top + CATS.map(([c, name]) => {
+    const ks = keys.filter(k => ING[k][0] === c && (ok(k) || k === sel) && !(sugg.includes(k) && k !== sel));
+    return ks.length ? `<optgroup label="${esc(name)}">${ks.map(opt).join('')}</optgroup>` : '';
   }).join('');
 }
 function addIng(k){
   const empty = st.rows.find(r => !r.k && r.role && roleKeys(r.role).includes(k));
   if (empty){ empty.k = k; if (unitOf(k) !== 'ml') empty.amt = defAmt(k); }
   else if (!st.rows.some(r => r.k === k)) st.rows.push({role:null, k, amt:defAmt(k)});
-  drawAll();
+  drawAll(); drawAroma();
   $('#rows').lastElementChild?.scrollIntoView?.({block:'nearest', behavior:'smooth'});
 }
 function drawRows(){
@@ -257,7 +305,7 @@ $('#save').onclick = () => {
   save('cib.creations.v1', mine); persist(); drawMine();
   $('#save').textContent = 'Enregistré ✓'; setTimeout(() => $('#save').textContent = 'Enregistrer', 1500);
 };
-$('#reset').onclick = () => { st = blank(); applyTpl('sour'); drawWheel(); drawAroma(); };
+$('#reset').onclick = () => { st = blank(); drawAll(); drawWheel(); drawAroma(); };
 function drawMine(){
   $('#mine').innerHTML = mine.map(c => {
     const g = GLASSES.find(x => x.id === c.glass) || GLASSES[0];
@@ -301,10 +349,13 @@ function drawAll(){
   const g = GLASSES.find(x => x.id === st.glass), T = TPLS.find(t => t.id === st.tpl);
   $('#glassHint').textContent = `Recommandé : ${g.spirit[1] ? `${g.spirit[0]} à ${g.spirit[1]} ml de spiritueux, ` : ''}${g.total[0]} à ${g.total[1]} ml en tout${T && T.glass !== g.id ? ` · verre conseillé pour un ${T.name} : ${GLASSES.find(x => x.id === T.glass).name.toLowerCase()}` : ''}.`;
   document.querySelectorAll('#creaMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  $('#barInfo').innerHTML = mode === 'bar'
+    ? (bar.size ? `Je ne propose que tes <b>${bar.size}</b> ingrédients cochés.` : 'Ton bar est vide : coche tes bouteilles, jus et sirops dans Mon bar.') + ' <button class="linkbtn" id="toBar">Modifier mon bar</button>'
+    : `Tous les ingrédients sont proposés. Ceux de ton bar portent un ✓.`;
   $('#cName').value = st.name; $('#cDeco').value = st.deco; $('#cNotes').value = st.notes; $('#cTech').value = st.tech; $('#cIce').value = st.ice;
   drawRows(); drawAdvice(); persist();
 }
 window.CIB.hooks.push(() => { drawWheel(); drawAroma(); drawAll(); });
-if (!st.rows.length && !st.id) applyTpl(st.tpl || 'sour');
+st.goals = st.goals || [];
 drawWheel(); drawAroma(); drawAll(); drawMine();
 }
