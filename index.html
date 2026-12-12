@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cocktail Idea Bar</title>
-<meta name="claude:search" content="Application de cocktails qui regroupe 65 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
+<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
 <meta name="description" content="Fiches cocktails et idées selon ce que tu as dans ton bar.">
 <meta name="theme-color" content="#1c0d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,8 +40,8 @@
   <section id="view-fiches" class="view">
     <div class="hero">
       <div class="herotext">
-        <h1>65 cocktails.<br><em>Lequel ce soir ?</em></h1>
-        <p>Toutes les fiches EBS : verre, glace, technique, doses et déco.</p>
+        <h1>109 cocktails.<br><em>Lequel ce soir ?</em></h1>
+        <p>Les 65 fiches EBS et 44 classiques en plus : verre, glace, technique, doses et déco.</p>
         <div class="searchbox">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           <input id="q" type="search" placeholder="Chercher un cocktail, ex. Mai Tai" autocomplete="off" aria-label="Chercher un cocktail">
@@ -50,6 +50,7 @@
       </div>
       <div class="shelf" id="shelf" aria-hidden="true"></div>
     </div>
+    <div class="seg collF" role="group" aria-label="Collection"><button data-c="" aria-pressed="true">Tous</button><button data-c="ebs" aria-pressed="false">65 EBS</button><button data-c="add" aria-pressed="false">44 ajouts</button></div>
     <div class="chips scrollx" id="baseF"></div>
     <p class="count" id="ficheCount"></p>
     <ul class="cards" id="list"></ul>
@@ -96,6 +97,10 @@
             <label><span class="lbl">Trier</span>
               <select id="sort"><option value="miss">Prêts d'abord</option><option value="az">Nom A → Z</option><option value="n">Numéro EBS</option></select>
             </label>
+          </div>
+          <div>
+            <span class="lbl">Recettes</span>
+            <div class="seg collF" role="group" aria-label="Collection"><button data-c="" aria-pressed="true">Tous</button><button data-c="ebs" aria-pressed="false">65 EBS</button><button data-c="add" aria-pressed="false">44 ajouts</button></div>
           </div>
           <div>
             <span class="lbl">Base</span>

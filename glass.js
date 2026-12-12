@@ -1,13 +1,14 @@
 // Illustrations : un verre dessiné en SVG pour chaque cocktail, rempli de sa couleur.
 const LIQ = [ // [clés, couleur haute, couleur basse] : la première règle qui correspond gagne
   [['tomato'],'#e2412f','#a51d18'],
-  [['milk','baileys','coconut_cream'],'#f6e6cf','#e3c7a2'],
-  [['coffee','espresso','cacao'],'#6b3a22','#2b130b'],
+  [['milk','baileys','coconut_cream','cream','eggs'],'#f6e6cf','#e3c7a2'],
+  [['coffee','espresso','cacao','coffee_hot','fernet'],'#6b3a22','#2b130b'],
   [['coca'],'#7a3b1c','#3a170a'],
   [['campari','chambord','raspberry_puree','cranberry','grenadine','cherry_brandy','cassis'],'#ff5d6c','#b3123a'],
   [['aperol','orange_juice','passion_puree','peach_puree'],'#ffb347','#ff6f2c'],
   [['mure'],'#8e2a68','#4d0f39'],
-  [['chartreuse_v','apple','mint','basil','lime_cordial'],'#c9f27a','#69b84a'],
+  [['violette'],'#d9c6ff','#a98ee6'],
+  [['menthe_v','chartreuse_v','apple','mint','basil','lime_cordial'],'#c9f27a','#69b84a'],
   [['pineapple','coconut_liq'],'#ffe27a','#f5b83a'],
   [['dark_rum','bourbon','scotch','jack','rye','cognac','brandy','sweet_vermouth','drambuie','amaretto','porto'],'#f0a13c','#b4581a'],
   [['champagne','prosecco'],'#fff1b8','#f2cf6a'],
@@ -24,7 +25,7 @@ function glassType(c){
   if (g.includes('flute')) return 'flute';
   if (g.includes('shooter')) return 'shot';
   if (g.includes('rocks') || g.includes('julep')) return 'rocks';
-  if (g.includes('martini') || g.includes('coupe') || g.includes('sour')) return 'coupe';
+  if (g.includes('martini') || g.includes('coupe') || g.includes('sour') || g.includes('wine')) return 'coupe';
   return 'high';
 }
 const GL = {
@@ -36,7 +37,7 @@ const GL = {
 };
 function glassSVG(c, id){
   const t = glassType(c), g = GL[t], [a, b] = liquid(c), uid = 'g' + id;
-  const crushed = c.ice === 'Pilée', cubes = c.ice.startsWith('Cubes');
+  const crushed = c.ice === 'Pilée', cubes = c.ice.startsWith('Cubes') || c.ice === 'Gros cube';
   const fizz = c.ing.some(l => /soda|tonic|ginger|coca|lemonade|champagne|prosecco/.test(l[2]));
   let ice = '';
   if (g.ice && cubes) ice = g.ice.map(([x,y],i) => `<rect x="${x}" y="${y}" width="${g.cube}" height="${g.cube}" rx="3" transform="rotate(${i%2?12:-10} ${x+g.cube/2} ${y+g.cube/2})" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-opacity=".5"/>`).join('');

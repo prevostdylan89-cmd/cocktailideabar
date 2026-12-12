@@ -5,6 +5,7 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const CATNAME = Object.fromEntries(CATS);
 const BASENAME = Object.fromEntries(BASES);
 const CATCOL = {spirits:'#ff9e5e',liqueurs:'#ff6f9a',aperitifs:'#e0564f',bitters:'#c78bff',sirops:'#ffc65c',jus:'#c9f27a',softs:'#7fd6ff',frais:'#7fe0c0'};
+const num = c => c.src ? `Ajout ${c.src}` : `N° ${c.n}`;
 const tint = c => liquid(c)[0] + '55';
 const KEY = 'cib.bar.v1', PREF = 'cib.prefs.v1';
 
@@ -13,12 +14,13 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catc
 let bar = new Set(load(KEY, []).filter(k => ING[k]));
 const prefs = Object.assign({view:'fiches', miss:0, missCat:'', bases:[], sort:'miss', pane:'stock', open:['spirits']}, load(PREF, {}));
 let fBases = new Set();
+const collOk = c => !prefs.coll || (prefs.coll === 'ebs' ? !c.src : !!c.src);
 let bBases = new Set(prefs.bases);
 
 // Une ligne de recette -> unités requises. "a|b" : l'un des deux. "a+b" : chacun. "?x" : facultatif.
 function units(line){
   let k = line[2];
-  if (k[0] === '?') return [];
+  if (!k || k[0] === '?') return [];
   if (k.includes('|')) return [{keys:k.split('|'), label:line[0]}];
   return k.split('+').map(x => ({keys:[x], label:ING[x][1]}));
 }
@@ -74,7 +76,7 @@ const baseMatch = (c, set) => !set.size || c.base.some(b => set.has(b));
 /* ---------- Fiches ---------- */
 function renderFiches(){
   const q = norm($('#q').value.trim());
-  const list = COCKTAILS.filter(c => (!q || c.search.includes(q) || String(c.n) === q) && baseMatch(c, fBases));
+  const list = COCKTAILS.filter(c => (!q || c.search.includes(q) || String(c.n) === q) && baseMatch(c, fBases) && collOk(c));
   $('#ficheCount').textContent = `${list.length} cocktail${list.length>1?'s':''} sur ${COCKTAILS.length}`;
   $('#list').innerHTML = list.map(c => {
     const m = missingOf(c).length;
@@ -85,11 +87,20 @@ function renderFiches(){
 function cardHTML(c, extra = '', p = 'k'){
   return `<button class="card" data-n="${c.n}" style="--tint:${tint(c)}">
     <span class="pic">${glassSVG(c, p + c.n)}</span>
-    <span class="txt"><span class="no">N° ${c.n} · ${c.base.map(b => esc(BASENAME[b])).join(', ')}</span><h3>${esc(c.name)}</h3>
+    <span class="txt"><span class="no">${esc(num(c))} · ${c.base.map(b => esc(BASENAME[b])).join(', ')}</span><h3>${esc(c.name)}</h3>
     <span class="meta">${esc(c.glass)} · ${esc(c.tech)}</span>${extra ? `<span class="tags">${extra}</span>` : ''}</span>
   </button>`;
 }
 $('#q').oninput = renderFiches;
+function setColl(v){
+  prefs.coll = v;
+  document.querySelectorAll('.collF button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === v));
+}
+document.querySelectorAll('.collF').forEach(el => el.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  setColl(b.dataset.c); persist(); renderFiches(); renderResults();
+});
+setColl(prefs.coll || '');
 $('#lucky').onclick = () => openDetail(COCKTAILS[Math.floor(Math.random() * COCKTAILS.length)].n);
 $('#shelf').innerHTML = [50, 44, 34, 28, 36, 22].map(n => glassSVG(COCKTAILS[n-1], 'h' + n)).join('');
 $('#list').onclick = e => { const b = e.target.closest('[data-n]'); if (b) openDetail(+b.dataset.n) };
@@ -106,22 +117,24 @@ function openDetail(n){
   const notes = c.notes ? `<div class="sec"><h3>Notes & variantes</h3><ul class="notes">${c.notes.split(' · ').map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
   $('#detail').innerHTML = `
     <div class="dtop" style="--tint:${tint(c)}">
-      <div><span class="dno">N° ${c.n} · ${c.base.map(b => esc(BASENAME[b])).join(', ')}</span>
+      <div><span class="dno">${esc(num(c))} · ${c.base.map(b => esc(BASENAME[b])).join(', ')}</span>
       <h2 id="dName">${esc(c.name)}</h2>${status}</div>
       ${glassSVG(c, 'd' + c.n)}
     </div>
     <div class="dbody">
     <div class="facts"><div><b>Verre</b>${esc(c.glass)}</div><div><b>Glace</b>${esc(c.ice)}</div><div><b>Technique</b>${esc(c.tech)}</div></div>
     <div class="sec"><h3>Ingrédients</h3><ul class="recipe">${c.ing.map(l => {
-      const qty = /^[\d-]+$/.test(l[1]) ? l[1] + ' ml' : l[1];
+      const qty = /^[\d,-]+$/.test(l[1]) ? l[1] + ' ml' : l[1];
       const opt = l[2][0] === '?';
       const us = units(l);
       const fr = us.length > 1 ? us.map(u => u.label).join(' + ') : '';
-      const col = CATCOL[ING[l[2].replace('?','').split(/[|+]/)[0]][0]];
-      const st = bar.size ? (opt ? '<span class="st s">à côté</span>' : lineOk(l) ? '<span class="st y">✓ j\'ai</span>' : '<span class="st n">manque</span>') : '';
+      const k0 = l[2].replace('?','').split(/[|+]/)[0];
+      const col = k0 ? CATCOL[ING[k0][0]] : 'var(--soft)';
+      const st = bar.size ? (!l[2] ? '' : opt ? '<span class="st s">à côté</span>' : lineOk(l) ? '<span class="st y">✓ j\'ai</span>' : '<span class="st n">manque</span>') : '';
       return `<li><span class="nm"><i class="dot" style="--c:${col}"></i><span>${esc(l[0])}${st}${fr ? `<span class="fr">${esc(fr)}</span>` : ''}</span></span><span class="q">${esc(qty)}</span></li>`;
     }).join('')}</ul></div>
-    <div class="sec"><h3>Décoration</h3><p>${esc(c.deco)}</p></div>${notes}</div>`;
+    <div class="sec"><h3>Décoration</h3><p>${esc(c.deco)}</p></div>${notes}
+    <div class="sec"><h3>Source</h3><p>${c.src ? esc(c.src) + ' (ajout hors EBS)' : 'European Bartender School, chapitre 22'}</p></div></div>`;
   $('#sheet').hidden = false;
   document.body.style.overflow = 'hidden';
   $('.panel').scrollTop = 0;
@@ -202,7 +215,7 @@ function renderResults(){
   const nOk = all.filter(x => !x.miss.length).length;
   $('#okCount').textContent = nOk; $('#sOk').textContent = nOk; $('#sHave').textContent = bar.size;
   $('#sM1').textContent = all.filter(x => x.miss.length === 1).length;
-  let rows = all.filter(x => x.miss.length <= prefs.miss && baseMatch(x.c, bBases));
+  let rows = all.filter(x => x.miss.length <= prefs.miss && baseMatch(x.c, bBases) && collOk(x.c));
   if (prefs.missCat) rows = rows.filter(x => x.miss.every(u => unitCat(u) === prefs.missCat));
   const sorters = {az:(a,b) => a.c.name.localeCompare(b.c.name,'fr'), n:(a,b) => a.c.n - b.c.n};
   rows.sort(sorters[prefs.sort] || ((a,b) => a.miss.length - b.miss.length || a.c.name.localeCompare(b.c.name,'fr')));
