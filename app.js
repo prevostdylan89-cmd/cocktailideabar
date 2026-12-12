@@ -14,7 +14,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catc
 let bar = new Set(load(KEY, []).filter(k => ING[k]));
 const prefs = Object.assign({view:'fiches', miss:0, missCat:'', bases:[], sort:'miss', pane:'stock', open:['spirits']}, load(PREF, {}));
 let fBases = new Set();
-const collOk = c => !prefs.coll || (prefs.coll === 'ebs' ? !c.src : !!c.src);
+const collOk = c => !prefs.coll || (prefs.coll === 'ebs' ? !c.src : prefs.coll === 'virgin' ? !!c.virgin : !!c.src);
 let bBases = new Set(prefs.bases);
 
 // Une ligne de recette -> unités requises. "a|b" : l'un des deux. "a+b" : chacun. "?x" : facultatif.
@@ -81,7 +81,7 @@ function renderFiches(){
   $('#ficheCount').textContent = `${list.length} cocktail${list.length>1?'s':''} sur ${COCKTAILS.length}`;
   $('#list').innerHTML = list.map(c => {
     const m = missingOf(c).length;
-    const st = bar.size ? (m === 0 ? '<span class="tag ok">Je peux le faire</span>' : m === 1 ? '<span class="tag m1">Il manque 1</span>' : '') : '';
+    const st = (bar.size ? (m === 0 ? '<span class="tag ok">Je peux le faire</span>' : m === 1 ? '<span class="tag m1">Il manque 1</span>' : '') : '') + (c.virgin ? '<span class="tag v">Virgin</span>' : '');
     return `<li>${cardHTML(c, st)}</li>`;
   }).join('') || '<li class="empty">Aucun cocktail ne correspond.</li>';
 }
@@ -108,21 +108,27 @@ $('#list').onclick = e => { const b = e.target.closest('[data-n]'); if (b) openD
 
 /* ---------- Fiche détaillée ---------- */
 let lastFocus = null;
-function openDetail(n){
-  const c = COCKTAILS.find(x => x.n === n); if (!c) return;
-  lastFocus = document.activeElement;
+let curN = null;
+function openDetail(n, v = false){
+  const c0 = COCKTAILS.find(x => x.n === n); if (!c0) return;
+  if ($('#sheet').hidden) lastFocus = document.activeElement;
+  curN = n;
+  v = v && !!c0.virgin;
+  const c = v ? {...c0, ing:c0.virgin.ing, tech:c0.virgin.tech || c0.tech, units:c0.virgin.ing.flatMap(units)} : c0;
   const m = missingOf(c);
   const status = !bar.size ? '' : m.length === 0
     ? '<p class="dstatus"><span class="tag ok">Tu as tout pour le faire</span></p>'
     : `<p class="dstatus"><span class="tag m1">Il te manque ${m.length}</span> ${m.map(u => esc(u.label)).join(', ')}</p>`;
-  const notes = c.notes ? `<div class="sec"><h3>Notes & variantes</h3><ul class="notes">${c.notes.split(' · ').map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+  const vnote = v ? `<div class="sec"><h3>Version virgin</h3><ul class="notes vn">${c0.virgin.note ? `<li>${esc(c0.virgin.note)}</li>` : ''}<li>Version sans alcool proposée par Claude, hors fiche ${c0.src ? esc(c0.src) : 'EBS'}.</li></ul></div>` : '';
+  const vseg = c0.virgin ? `<div class="seg vseg" role="group" aria-label="Version"><button data-v="0" aria-pressed="${!v}">Avec alcool</button><button data-v="1" aria-pressed="${v}">Virgin 0 %</button></div>` : '';
+  const notes = v ? vnote : c.notes ? `<div class="sec"><h3>Notes & variantes</h3><ul class="notes">${c.notes.split(' · ').map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
   $('#detail').innerHTML = `
     <div class="dtop" style="--tint:${tint(c)}">
       <div><span class="dno">${esc(num(c))} · ${c.base.map(b => esc(BASENAME[b])).join(', ')}</span>
       <h2 id="dName">${esc(c.name)}</h2>${status}</div>
-      ${glassSVG(c, 'd' + c.n)}
+      ${glassSVG(c, (v ? 'dv' : 'd') + c.n)}
     </div>
-    <div class="dbody">
+    <div class="dbody">${vseg}
     <div class="facts"><div><b>Verre</b>${esc(c.glass)}</div><div><b>Glace</b>${esc(c.ice)}</div><div><b>Technique</b>${esc(c.tech)}</div></div>
     <div class="sec"><h3>Ingrédients</h3><ul class="recipe">${c.ing.map(l => {
       const qty = /^[\d,-]+$/.test(l[1]) ? l[1] + ' ml' : l[1];
@@ -135,11 +141,11 @@ function openDetail(n){
       return `<li><span class="nm"><i class="dot" style="--c:${col}"></i><span>${esc(l[0])}${st}${fr ? `<span class="fr">${esc(fr)}</span>` : ''}</span></span><span class="q">${esc(qty)}</span></li>`;
     }).join('')}</ul></div>
     <div class="sec"><h3>Décoration</h3><p>${esc(c.deco)}</p></div>${notes}
-    <div class="sec"><h3>Source</h3><p>${c.src ? esc(c.src) + ' (ajout hors EBS)' : 'European Bartender School, chapitre 22'}</p></div></div>`;
+    <div class="sec"><h3>${v ? 'Recette d\'origine' : 'Source'}</h3><p>${c.src ? esc(c.src) + ' (ajout hors EBS)' : 'European Bartender School, chapitre 22'}</p></div></div>`;
+  const was = !$('#sheet').hidden;
   $('#sheet').hidden = false;
   document.body.style.overflow = 'hidden';
-  $('.panel').scrollTop = 0;
-  $('.close').focus();
+  if (!was){ $('.panel').scrollTop = 0; $('.close').focus(); }
   if (location.hash !== '#c' + n) history.pushState(null, '', '#c' + n);
 }
 function closeDetail(back = true){
@@ -149,7 +155,7 @@ function closeDetail(back = true){
   if (back && /^#c\d+$/.test(location.hash)) history.back();
   lastFocus?.focus?.();
 }
-$('#sheet').onclick = e => { if (e.target.closest('[data-close]')) closeDetail() };
+$('#sheet').onclick = e => { if (e.target.closest('[data-close]')) return closeDetail(); const b = e.target.closest('[data-v]'); if (b) openDetail(curN, b.dataset.v === '1'); };
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail() });
 addEventListener('popstate', () => {
   const m = location.hash.match(/^#c(\d+)$/);

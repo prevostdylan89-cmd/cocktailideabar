@@ -264,3 +264,8 @@ p.mini{margin-top:8px;font-weight:500}
 .pchip.inr{border-color:var(--accent);color:var(--accent2);opacity:1}
 .barinfo{margin:8px 2px 0;font-size:14px}.barinfo b{color:var(--ink)}
 .linkbtn{border:0;background:none;color:var(--mint);font-weight:700;padding:6px 2px;text-decoration:underline}
+.tag.v{background:rgba(127,214,255,.16);color:#7fd6ff}
+.vseg{margin-bottom:16px}
+.vseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.notes.vn li{border-left-color:#7fd6ff}
+.collF{max-width:520px}
