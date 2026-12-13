@@ -48,6 +48,7 @@ function setView(v){
   $('#view-fiches').hidden = v !== 'fiches';
   $('#view-bar').hidden = v !== 'bar';
   $('#view-crea').hidden = v !== 'crea';
+  $('#view-shop').hidden = v !== 'shop';
   persist();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { setView(b.dataset.view); scrollTo(0,0) });
@@ -140,6 +141,7 @@ function openDetail(n, v = false){
       const st = bar.size ? (!l[2] ? '' : opt ? '<span class="st s">à côté</span>' : lineOk(l) ? '<span class="st y">✓ j\'ai</span>' : '<span class="st n">manque</span>') : '';
       return `<li><span class="nm"><i class="dot" style="--c:${col}"></i><span>${esc(l[0])}${st}${fr ? `<span class="fr">${esc(fr)}</span>` : ''}</span></span><span class="q">${esc(qty)}</span></li>`;
     }).join('')}</ul></div>
+    <button class="primary partyBtn" data-party="${n}">${window.CIB.inParty?.(n) ? '✓ Dans ma soirée · voir la liste' : '+ Ajouter à ma soirée'}</button>
     <div class="sec"><h3>Décoration</h3><p>${esc(c.deco)}</p></div>${notes}
     <div class="sec"><h3>${v ? 'Recette d\'origine' : 'Source'}</h3><p>${c.src ? esc(c.src) + ' (ajout hors EBS)' : 'European Bartender School, chapitre 22'}</p></div></div>`;
   const was = !$('#sheet').hidden;
@@ -155,7 +157,7 @@ function closeDetail(back = true){
   if (back && /^#c\d+$/.test(location.hash)) history.back();
   lastFocus?.focus?.();
 }
-$('#sheet').onclick = e => { if (e.target.closest('[data-close]')) return closeDetail(); const b = e.target.closest('[data-v]'); if (b) openDetail(curN, b.dataset.v === '1'); };
+$('#sheet').onclick = e => { if (e.target.closest('[data-close]')) return closeDetail(); const p = e.target.closest('[data-party]'); if (p) return window.CIB.addParty(+p.dataset.party); const b = e.target.closest('[data-v]'); if (b) openDetail(curN, b.dataset.v === '1'); };
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail() });
 addEventListener('popstate', () => {
   const m = location.hash.match(/^#c(\d+)$/);
@@ -259,7 +261,7 @@ function changed(){
   persist(); renderStock(); renderResults(); renderFiches();
   window.CIB.hooks.forEach(f => f());
 }
-window.CIB = {bar, esc, norm, hooks:[], setView, openDetail};
+window.CIB = {bar, esc, norm, hooks:[], setView, openDetail, closeDetail, changed};
 
 /* ---------- Démarrage ---------- */
 baseChips($('#baseF'), fBases, renderFiches);
