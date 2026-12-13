@@ -97,7 +97,7 @@ function howMuch(o){
   const [size, unit, label] = packOf(o.keys[0]);
   const qty = unit === 'pc' ? o.pc : o.ml;
   const q = Math.ceil(qty - 1e-9);
-  const need = unit === 'pc' ? (size === 1 ? `${q} ${q > 1 ? plural(label) : label}` : `${q} ${/feuille/.test(label) ? 'feuilles' : 'tranches'}`) : fmtMl(qty);
+  const need = unit === 'pc' ? (size === 1 ? `${q} ${q > 1 ? plural(label) : label}` : `${q} ${/menthe|basilic/.test(label) ? 'feuilles' : 'tranches'}`) : fmtMl(qty);
   if (size >= 1e9) return {need, buy:`1 ${label}`, n:1, left:''};
   const n = Math.max(1, Math.ceil(qty / size - 1e-9));
   const left = unit === 'ml' && n * size - qty > 0 ? `il restera ≈ ${fmtMl(n * size - qty)}` : '';
