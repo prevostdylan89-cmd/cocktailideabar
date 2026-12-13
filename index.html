@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cocktail Idea Bar</title>
-<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
+<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails, et un onglet Courses calcule les bouteilles à acheter pour une soirée. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
 <meta name="description" content="Fiches cocktails et idées selon ce que tu as dans ton bar.">
 <meta name="theme-color" content="#1c0d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,6 +36,9 @@
     <button role="tab" id="tab-crea" data-view="crea" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.4L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
       <span>Création</span></button>
+    <button role="tab" id="tab-shop" data-view="shop" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7 M9.5 20a1 1 0 1 0 .01 0 M17 20a1 1 0 1 0 .01 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>Courses</span><span id="shopCount" class="pill"></span></button>
   </nav>
 </header>
 
@@ -169,6 +172,41 @@
     <h2 class="group">Mes créations</h2>
     <ul class="cards" id="mine"></ul>
   </section>
+  <section id="view-shop" class="view" hidden>
+    <div class="barhead">
+      <h1>Courses</h1>
+      <p>Prépare une soirée : choisis tes cocktails et combien de verres de chacun. Je calcule les quantités, les bouteilles à acheter et ce que tu as déjà.</p>
+    </div>
+    <div class="bargrid">
+      <div class="pane shoppane">
+        <div class="panehead"><h2>Ma soirée</h2><span class="hint" id="partyCount"></span></div>
+        <ul class="party" id="party"></ul>
+        <div class="row2 partytools">
+          <label><span class="lbl">Même nombre pour tous</span><input id="allCnt" type="number" inputmode="numeric" min="1" max="999" placeholder="ex. 6"></label>
+          <button class="ghost" id="clearParty">Vider la soirée</button>
+        </div>
+        <div class="block">
+          <div class="searchbox small">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <input id="pq" type="search" placeholder="Ajouter un cocktail à la soirée" autocomplete="off" aria-label="Chercher un cocktail à ajouter">
+          </div>
+          <span class="lbl" id="pickLbl" style="margin-top:12px"></span>
+          <div class="chips" id="pick"></div>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="panehead"><h2>Liste de courses</h2>
+          <span><button class="ghost" id="stow" hidden>Ranger les achats dans Mon bar</button> <button class="ghost" id="clearDone" hidden>Retirer les cochés</button></span></div>
+        <form class="additem" id="addItem">
+          <input id="itT" type="text" placeholder="Ajouter un article (glaçons, verres…)" autocomplete="off" aria-label="Article">
+          <input id="itQ" type="text" placeholder="Qté" autocomplete="off" aria-label="Quantité">
+          <button class="primary" type="submit">Ajouter</button>
+        </form>
+        <div id="shopList"></div>
+        <p class="hint small">Estimations : « Fill » et « Top » remplissent le verre (≈ 220 ml de liquide en highball, 150 ml en flûte). 1 dash ≈ 0,8 ml, 1 barspoon ≈ 5 ml. Un citron vert ≈ 25 ml de jus ou 8 quartiers, un citron jaune ≈ 35 ml. Bouteilles de 70 cl (75 cl pour vermouths, porto et bulles), jus et softs en 1 L.</p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <div id="sheet" class="sheet" hidden>
@@ -185,5 +223,6 @@
 <script src="flavors.js"></script>
 <script src="app.js"></script>
 <script src="crea.js"></script>
+<script src="shop.js"></script>
 </body>
 </html>
