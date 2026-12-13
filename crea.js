@@ -19,7 +19,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d }
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 const fmt = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
 
-const blank = () => ({id:null, goals:[], tpl:'libre', glass:'coupe', tech:'Shake & Fine Strain', ice:'Sans glace', rows:[], name:'', deco:'', notes:'', aromas:[], focus:null});
+const blank = () => ({id:null, twistOf:null, rating:0, tastes:[], goals:[], tpl:'libre', glass:'coupe', tech:'Shake & Fine Strain', ice:'Sans glace', rows:[], name:'', deco:'', notes:'', aromas:[], focus:null});
 let st = Object.assign(blank(), load('cib.draft.v1', {}));
 let mode = load('cib.creamode.v1', 'all');
 let mine = load('cib.creations.v1', []);
@@ -312,7 +312,7 @@ function drawMine(){
     const fake = {glass:g.g, ice:c.ice, deco:c.deco || '', ing: c.rows.map(r => [ING[r.k]?.[1] || r.k, String(r.amt), r.k])};
     const tint = liquid(fake)[0] + '55';
     return `<li class="withmiss"><button class="card" data-load="${c.id}" style="--tint:${tint}"><span class="pic">${glassSVG(fake, 'm' + c.id)}</span>
-      <span class="txt"><span class="no">Ma création · ${esc(c.at || '')}</span><h3>${esc(c.name)}</h3>
+      <span class="txt"><span class="no">${c.twistOf ? 'Twist' : 'Ma création'} · ${esc(c.at || '')}${c.rating ? ' · ' + '★'.repeat(c.rating) : ''}</span><h3>${esc(c.name)}</h3>
       <span class="meta">${c.rows.map(r => `${esc(ING[r.k]?.[1] || r.k)} ${fmt(r.amt)}`).join(' · ')}</span></span></button>
       <div class="missrow"><button class="ghost" data-load="${c.id}">Ouvrir</button><button class="ghost" data-del="${c.id}">Supprimer</button></div></li>`;
   }).join('') || '<li class="empty">Tes créations enregistrées apparaîtront ici.</li>';
@@ -354,8 +354,10 @@ function drawAll(){
     : `Tous les ingrédients sont proposés. Ceux de ton bar portent un ✓.`;
   $('#cName').value = st.name; $('#cDeco').value = st.deco; $('#cNotes').value = st.notes; $('#cTech').value = st.tech; $('#cIce').value = st.ice;
   drawRows(); drawAdvice(); persist();
+  window.CIB.onCrea?.();
 }
 window.CIB.hooks.push(() => { drawWheel(); drawAroma(); drawAll(); });
+window.CIB.crea = {get st(){ return st }, set(s){ st = Object.assign(blank(), s); drawWheel(); drawAroma(); drawAll(); }, redraw: drawAll, ok: k => ok(k), AR};
 st.goals = st.goals || [];
 drawWheel(); drawAroma(); drawAll(); drawMine();
 }

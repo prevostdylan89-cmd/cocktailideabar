@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cocktail Idea Bar</title>
-<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails, et un onglet Courses calcule les bouteilles à acheter pour une soirée. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
+<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails ou des twists de classiques, avec des corrections après dégustation, et un onglet Courses calcule les bouteilles à acheter pour une soirée. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
 <meta name="description" content="Fiches cocktails et idées selon ce que tu as dans ton bar.">
 <meta name="theme-color" content="#1c0d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -136,6 +136,11 @@
           <button data-m="bar" aria-pressed="false">Seulement Mon bar</button>
         </div>
         <p class="hint barinfo" id="barInfo"></p>
+        <div class="block twist">
+          <span class="lbl">Twist d'un classique</span>
+          <select id="twistSel" aria-label="Partir d'un classique"></select>
+          <div id="twistBody"></div>
+        </div>
         <div class="block">
           <span class="lbl">Structure</span>
           <div class="tpls" id="tpls"></div>
@@ -156,6 +161,13 @@
             <select id="addSel" aria-label="Ajouter un ingrédient"></select>
           </div>
           <ul class="advice" id="advice"></ul>
+        </div>
+        <div class="block taste" id="taste">
+          <span class="lbl">Après dégustation : qu'en penses-tu ?</span>
+          <div class="chips" id="tasteBtns"></div>
+          <div id="tasteFix"></div>
+          <div class="starrow"><span class="lbl">Ma note</span><div class="stars" id="stars"></div></div>
+          <ul class="tlog" id="tasteLog"></ul>
         </div>
         <div class="block meta2">
           <label><span class="lbl">Nom du cocktail</span><input id="cName" type="text" placeholder="Ma création" autocomplete="off"></label>
@@ -223,6 +235,7 @@
 <script src="flavors.js"></script>
 <script src="app.js"></script>
 <script src="crea.js"></script>
+<script src="twist.js"></script>
 <script src="shop.js"></script>
 </body>
 </html>
