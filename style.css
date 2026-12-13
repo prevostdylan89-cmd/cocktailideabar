@@ -301,3 +301,19 @@ p.mini{margin-top:8px;font-weight:500}
 .partyBtn{margin-bottom:6px}
 .shoppane{background:var(--bg2);border:1px solid var(--line);border-radius:26px;padding:18px}
 @media(min-width:900px){.shoppane{position:sticky;top:84px}}
+
+/* Twist & dégustation */
+.twist{background:linear-gradient(150deg,rgba(255,111,79,.14),rgba(255,111,79,.03));border:1px solid rgba(255,111,79,.3);border-radius:22px;padding:14px}
+.twist select{margin-bottom:6px}
+.twist .sub{margin-top:12px}
+.tmsg{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:rgba(127,224,192,.12);border-left:3px solid var(--mint);font-size:14px}
+.taste{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:14px}
+.taste .chip{font-size:14px;padding:6px 12px;min-height:40px}
+.fixbox{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,198,92,.1);border:1px solid rgba(255,198,92,.35);display:grid;gap:6px}
+.fixbox p{margin:0}
+.starrow{display:flex;align-items:center;gap:12px;margin-top:14px}.starrow .lbl{margin:0}
+.stars{display:flex}
+.stars button{border:0;background:none;font-size:26px;width:40px;height:44px;color:rgba(255,255,255,.2);padding:0}
+.stars button[aria-pressed=true]{color:var(--warn)}
+.tlog{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.tlog b{color:var(--ink);font-weight:700}
