@@ -175,7 +175,7 @@ function applyTpl(id){
   old.filter(x => !x.role && x.k && !used.has(x.k)).forEach(x => st.rows.push(x));
   drawAll();
 }
-$('#tpls').onclick = e => { const b = e.target.closest('[data-t]'); if (b) applyTpl(b.dataset.t); };
+$('#tpls').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { applyTpl(b.dataset.t); window.CIB.crea.goStep('flav'); } };
 $('#glasses').onclick = e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   st.glass = b.dataset.g; st.ice = GLASSES.find(g => g.id === st.glass).ice; drawAll();
@@ -332,7 +332,7 @@ function edit(id){
   const c = mine.find(x => x.id === id); if (!c) return;
   window.CIB.setView('crea');
   st = Object.assign(blank(), JSON.parse(JSON.stringify(c)), {focus: c.aromas?.[0] || null}); drawAll(); drawWheel(); drawAroma();
-  setTimeout(() => scrollTo({top: $('#view-crea').offsetTop - 80, behavior:'smooth'}), 50);
+  window.CIB.crea.goStep('recipe');
 }
 function inspire(){
   const pool = Object.values(AR).filter(x => x.prod.some(k => ok(k) && ['spirits','liqueurs','aperitifs','jus','sirops'].includes(ING[k][0])));
@@ -368,4 +368,18 @@ window.CIB.hooks.push(() => { drawWheel(); drawAroma(); drawAll(); });
 window.CIB.crea = {get st(){ return st }, set(s){ st = Object.assign(blank(), s); drawWheel(); drawAroma(); drawAll(); }, redraw: drawAll, ok: k => ok(k), AR, edit};
 st.goals = st.goals || [];
 drawWheel(); drawAroma(); drawAll(); drawMine();
+
+/* ---------- Étapes ---------- */
+const STEPS = ['start','flav','recipe','taste','mine'];
+function goStep(id, scroll = true){
+  if (!STEPS.includes(id)) id = 'start';
+  STEPS.forEach(s => $('#step-' + s).hidden = s !== id);
+  document.querySelectorAll('#steps button').forEach(b => b.dataset.step === id ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  save('cib.creastep.v1', id);
+  if (scroll) scrollTo({top: $('#view-crea').offsetTop - 70, behavior:'smooth'});
+}
+$('#steps').onclick = e => { const b = e.target.closest('[data-step]'); if (b) goStep(b.dataset.step, false); };
+$('#view-crea').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) goStep(b.dataset.go); });
+window.CIB.crea.goStep = goStep;
+goStep(load('cib.creastep.v1', 'start'), false);
 }

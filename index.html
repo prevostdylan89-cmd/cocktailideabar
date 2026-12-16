@@ -72,7 +72,7 @@
         <div class="m1"><b id="sM1">0</b><span>à 1 ingrédient près</span></div>
       </div>
     </div>
-    <div class="seg mobile-only" id="barSeg">
+    <div class="seg subtabs" id="barSeg">
       <button data-p="stock" aria-pressed="true">Mes ingrédients</button>
       <button data-p="results" aria-pressed="false">Cocktails possibles <span id="okCount" class="pill">0</span></button>
     </div>
@@ -133,55 +133,84 @@
   <section id="view-crea" class="view" hidden>
     <div class="barhead">
       <h1>Atelier création</h1>
-      <p>Choisis une saveur, puis des arômes sur la roue : je te propose les bouteilles qui les apportent et ce qui s'accorde. Dose, la jauge te dit si c'est équilibré.</p>
+      <p>Quatre étapes : un point de départ, les saveurs, la recette, puis la dégustation.</p>
     </div>
-    <div class="creagrid">
-      <div class="pane">
-        <div class="wheelbox">
-          <svg id="wheel" viewBox="0 0 460 460" role="group" aria-label="Roue des saveurs"></svg>
-        </div>
-        <div id="aroma" class="aromapanel"></div>
-      </div>
-      <div class="pane">
+    <nav class="steps" id="steps" aria-label="Étapes de la création">
+      <button data-step="start"><b>1</b>Départ</button>
+      <button data-step="flav"><b>2</b>Saveurs</button>
+      <button data-step="recipe"><b>3</b>Recette</button>
+      <button data-step="taste"><b>4</b>Goûter</button>
+      <button data-step="mine"><b>♥</b>Mes créations</button>
+    </nav>
+
+    <div class="cstep" id="step-start">
+      <div class="card2">
+        <h2>Ingrédients proposés</h2>
         <div class="seg" id="creaMode">
           <button data-m="all" aria-pressed="true">Tous les ingrédients</button>
           <button data-m="bar" aria-pressed="false">Seulement Mon bar</button>
         </div>
         <p class="hint barinfo" id="barInfo"></p>
-        <div class="block twist">
-          <span class="lbl">Twist d'un classique</span>
+      </div>
+      <div class="startgrid">
+        <div class="card2 twist">
+          <h2>Twist d'un classique</h2>
+          <p class="hint">Pars d'une recette de l'app et transforme-la.</p>
           <select id="twistSel" aria-label="Partir d'un classique"></select>
           <div id="twistBody"></div>
         </div>
-        <div class="block">
-          <span class="lbl">Structure</span>
+        <div class="card2">
+          <h2>Ou une structure</h2>
+          <p class="hint">Un squelette équilibré à remplir avec tes saveurs.</p>
           <div class="tpls" id="tpls"></div>
         </div>
-        <div class="block">
-          <span class="lbl">Verre</span>
-          <div class="glasses" id="glasses"></div>
-          <p class="hint" id="glassHint"></p>
+      </div>
+      <div class="stepnav"><button class="ghost" id="reset">Nouvelle création</button><button class="primary" data-go="flav">Saveurs →</button></div>
+    </div>
+
+    <div class="cstep" id="step-flav" hidden>
+      <div class="flavgrid">
+        <div class="card2 wheelcard">
+          <div class="wheelbox"><svg id="wheel" viewBox="0 0 460 460" role="group" aria-label="Roue des saveurs"></svg></div>
         </div>
-        <div class="preview">
-          <div class="pglass" id="pglass"></div>
-          <div class="gauges" id="gauges"></div>
-        </div>
-        <div class="block">
-          <div class="panehead"><span class="lbl">Recette</span><button class="ghost" id="dose">Ajuster à la dose recommandée</button></div>
-          <ul class="rows" id="rows"></ul>
-          <div class="addrow">
-            <select id="addSel" aria-label="Ajouter un ingrédient"></select>
+        <div id="aroma" class="aromapanel"></div>
+      </div>
+      <div class="stepnav"><button class="ghost" data-go="start">← Départ</button><button class="primary" data-go="recipe">Recette →</button></div>
+    </div>
+
+    <div class="cstep" id="step-recipe" hidden>
+      <div class="recgrid">
+        <div class="card2">
+          <div class="preview">
+            <div class="pglass" id="pglass"></div>
+            <div class="gauges" id="gauges"></div>
           </div>
           <ul class="advice" id="advice"></ul>
         </div>
-        <div class="block taste" id="taste">
-          <span class="lbl">Après dégustation : qu'en penses-tu ?</span>
+        <div class="card2">
+          <div class="panehead"><h2>Recette</h2><button class="ghost" id="dose">Dose recommandée</button></div>
+          <ul class="rows" id="rows"></ul>
+          <div class="addrow"><select id="addSel" aria-label="Ajouter un ingrédient"></select></div>
+          <h2 class="sub2">Verre</h2>
+          <div class="glasses" id="glasses"></div>
+          <p class="hint" id="glassHint"></p>
+        </div>
+      </div>
+      <div class="stepnav"><button class="ghost" data-go="flav">← Saveurs</button><button class="primary" data-go="taste">Goûter →</button></div>
+    </div>
+
+    <div class="cstep" id="step-taste" hidden>
+      <div class="recgrid">
+        <div class="card2 taste" id="taste">
+          <h2>Après dégustation</h2>
+          <p class="hint">Qu'en penses-tu ? Je propose une correction de doses.</p>
           <div class="chips" id="tasteBtns"></div>
           <div id="tasteFix"></div>
           <div class="starrow"><span class="lbl">Ma note</span><div class="stars" id="stars"></div></div>
           <ul class="tlog" id="tasteLog"></ul>
         </div>
-        <div class="block meta2">
+        <div class="card2 meta2">
+          <h2>Sa fiche</h2>
           <label><span class="lbl">Nom du cocktail</span><input id="cName" type="text" placeholder="Ma création" autocomplete="off"></label>
           <div class="row2">
             <label><span class="lbl">Technique</span><select id="cTech"></select></label>
@@ -189,12 +218,15 @@
           </div>
           <label><span class="lbl">Décoration</span><input id="cDeco" type="text" placeholder="ex. Orange Zest" autocomplete="off"></label>
           <label><span class="lbl">Notes</span><input id="cNotes" type="text" placeholder="Idée, histoire, variante…" autocomplete="off"></label>
-          <div class="actions"><button class="primary" id="save">Enregistrer</button><button class="ghost" id="reset">Nouvelle création</button></div>
+          <div class="actions"><button class="primary" id="save">Enregistrer</button></div>
         </div>
       </div>
+      <div class="stepnav"><button class="ghost" data-go="recipe">← Recette</button><button class="primary" data-go="mine">Mes créations →</button></div>
     </div>
-    <h2 class="group">Mes créations</h2>
-    <ul class="cards" id="mine"></ul>
+
+    <div class="cstep" id="step-mine" hidden>
+      <ul class="cards" id="mine"></ul>
+    </div>
   </section>
   <section id="view-shop" class="view" hidden>
     <div class="barhead">

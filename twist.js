@@ -198,7 +198,7 @@ function render(){
   $('#twistBody').innerHTML = (msg ? `<p class="tmsg">${esc(msg)}</p>` : '') + (base ? `<p class="hint">Basé sur <button class="linkbtn" data-open="${base.n}">${esc(base.name)}</button>. Chaque twist garde l'équilibre sucré / acide en recalant le sirop.</p>` +
     swaps().map(g => `<div class="sub"><span class="lbl">${esc(g.title)}</span><div class="chips">${g.items.map((t, i) =>
       `<button class="pchip${bar.has(t.to) ? ' have' : ''}" data-tw='${esc(JSON.stringify(t))}' style="--c:${({spirits:'#ff9e5e',liqueurs:'#ff6f9a',aperitifs:'#e0564f',bitters:'#c78bff',sirops:'#ffc65c',jus:'#c9f27a',softs:'#7fd6ff',frais:'#7fe0c0'})[cat(t.to)]}">${bar.has(t.to) ? '✓ ' : ''}${esc(t.label)}</button>`).join('')}</div></div>`).join('') : '') +
-    (undo.length ? `<div class="actions"><button class="ghost" id="tUndo">Annuler le dernier changement</button></div>` : '');
+    (base || undo.length ? `<div class="actions">${undo.length ? '<button class="ghost" id="tUndo">Annuler le dernier changement</button>' : ''}${base ? '<button class="ghost" data-go="recipe">Voir la recette →</button>' : ''}</div>` : '');
   // Dégustation
   $('#tasteBtns').innerHTML = VERDICTS.map(([id, l]) => `<button class="chip" data-v="${id}" aria-pressed="${pending?.v === id}">${l}</button>`).join('');
   $('#tasteFix').innerHTML = pending ? `<div class="fixbox"><b>Correction proposée</b><p>${esc(pending.txt)}</p>${pending.tip ? `<p class="hint">${esc(pending.tip)}</p>` : ''}
