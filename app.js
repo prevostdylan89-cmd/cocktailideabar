@@ -5,16 +5,20 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const CATNAME = Object.fromEntries(CATS);
 const BASENAME = Object.fromEntries(BASES);
 const CATCOL = {spirits:'#ff9e5e',liqueurs:'#ff6f9a',aperitifs:'#e0564f',bitters:'#c78bff',sirops:'#ffc65c',jus:'#c9f27a',softs:'#7fd6ff',frais:'#7fe0c0'};
-const num = c => c.src ? `Ajout ${c.src}` : `N° ${c.n}`;
+const num = c => c.creation ? `Ma création${c.creation.at ? ' · ' + c.creation.at : ''}` : c.src ? `Ajout ${c.src}` : `N° ${c.n}`;
 const tint = c => liquid(c)[0] + '55';
-const KEY = 'cib.bar.v1', PREF = 'cib.prefs.v1';
+const KEY = 'cib.bar.v1', PREF = 'cib.prefs.v1', FAV = 'cib.fav.v1', LVL = 'cib.levels.v1';
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 let bar = new Set(load(KEY, []).filter(k => ING[k]));
+const fav = load(FAV, {});           // n -> {fav, tried, r, note}
+const levels = load(LVL, {});        // ingrédient -> fraction restante (1, .75, .5, .25, .1)
+const me = n => fav[n] || {};
+const setMe = (n, o) => { fav[n] = {...me(n), ...o}; save(FAV, fav); };
 const prefs = Object.assign({view:'fiches', miss:0, missCat:'', bases:[], sort:'miss', pane:'stock', open:['spirits']}, load(PREF, {}));
 let fBases = new Set();
-const collOk = c => !prefs.coll || (prefs.coll === 'ebs' ? !c.src : prefs.coll === 'virgin' ? !!c.virgin : !!c.src);
+const collOk = c => !prefs.coll || (prefs.coll === 'ebs' ? !c.src : prefs.coll === 'virgin' ? !!c.virgin : prefs.coll === 'fav' ? !!me(c.n).fav : prefs.coll === 'tried' ? !!me(c.n).tried : !!c.src);
 let bBases = new Set(prefs.bases);
 
 // Une ligne de recette -> unités requises. "a|b" : l'un des deux. "a+b" : chacun. "?x" : facultatif.
@@ -25,6 +29,21 @@ function units(line){
   return k.split('+').map(x => ({keys:[x], label:ING[x][1]}));
 }
 COCKTAILS.forEach(c => { c.units = c.ing.flatMap(units); c.search = norm(c.name) });
+
+// Mes créations vues comme des fiches (même format que les recettes)
+function crToC(cr){
+  const g = GLASSES.find(x => x.id === cr.glass) || GLASSES[0];
+  const ing = (cr.rows || []).filter(r => r.k && ING[r.k]).map(r => {
+    const u = unitOf(r.k), a = String(r.amt).replace('.', ',');
+    return [ING[r.k][1], u === 'ml' ? a : u === 'dash' ? `${a} dash${r.amt > 1 ? 'es' : ''}` : /mint|basil/.test(r.k) ? `${a} leaves` : `${a} pc`, r.k];
+  });
+  const c = {n:cr.id, name:cr.name, glass:g.g, ice:cr.ice, tech:cr.tech, base:[], ing, deco:cr.deco || 'Aucune', notes:cr.notes || '', creation:cr};
+  c.units = ing.flatMap(units); c.search = norm(c.name);
+  return c;
+}
+const creations = () => load('cib.creations.v1', []).map(crToC);
+const findC = n => COCKTAILS.find(x => x.n === n) || creations().find(x => x.n === n);
+const allC = () => COCKTAILS.concat(creations());
 
 function missingOf(c){
   const seen = new Set(), out = [];
@@ -82,7 +101,9 @@ function renderFiches(){
   $('#ficheCount').textContent = `${list.length} cocktail${list.length>1?'s':''} sur ${COCKTAILS.length}`;
   $('#list').innerHTML = list.map(c => {
     const m = missingOf(c).length;
-    const st = (bar.size ? (m === 0 ? '<span class="tag ok">Je peux le faire</span>' : m === 1 ? '<span class="tag m1">Il manque 1</span>' : '') : '') + (c.virgin ? '<span class="tag v">Virgin</span>' : '');
+    const p = me(c.n);
+    const st = (p.fav ? '<span class="tag fav">♥ Favori</span>' : '') + (p.r ? `<span class="tag star">${'★'.repeat(p.r)}</span>` : p.tried ? '<span class="tag">Goûté</span>' : '') +
+      (bar.size ? (m === 0 ? '<span class="tag ok">Je peux le faire</span>' : m === 1 ? '<span class="tag m1">Il manque 1</span>' : '') : '') + (c.virgin ? '<span class="tag v">Virgin</span>' : '');
     return `<li>${cardHTML(c, st)}</li>`;
   }).join('') || '<li class="empty">Aucun cocktail ne correspond.</li>';
 }
@@ -111,7 +132,7 @@ $('#list').onclick = e => { const b = e.target.closest('[data-n]'); if (b) openD
 let lastFocus = null;
 let curN = null;
 function openDetail(n, v = false){
-  const c0 = COCKTAILS.find(x => x.n === n); if (!c0) return;
+  const c0 = findC(n); if (!c0) return;
   if ($('#sheet').hidden) lastFocus = document.activeElement;
   curN = n;
   v = v && !!c0.virgin;
@@ -129,7 +150,7 @@ function openDetail(n, v = false){
       <h2 id="dName">${esc(c.name)}</h2>${status}</div>
       ${glassSVG(c, (v ? 'dv' : 'd') + c.n)}
     </div>
-    <div class="dbody">${vseg}
+    <div class="dbody">${vseg}${mineHTML(c0)}
     <div class="facts"><div><b>Verre</b>${esc(c.glass)}</div><div><b>Glace</b>${esc(c.ice)}</div><div><b>Technique</b>${esc(c.tech)}</div></div>
     <div class="sec"><h3>Ingrédients</h3><ul class="recipe">${c.ing.map(l => {
       const qty = /^[\d,-]+$/.test(l[1]) ? l[1] + ' ml' : l[1];
@@ -143,12 +164,27 @@ function openDetail(n, v = false){
     }).join('')}</ul></div>
     <button class="primary partyBtn" data-party="${n}">${window.CIB.inParty?.(n) ? '✓ Dans ma soirée · voir la liste' : '+ Ajouter à ma soirée'}</button>
     <div class="sec"><h3>Décoration</h3><p>${esc(c.deco)}</p></div>${notes}
-    <div class="sec"><h3>${v ? 'Recette d\'origine' : 'Source'}</h3><p>${c.src ? esc(c.src) + ' (ajout hors EBS)' : 'European Bartender School, chapitre 22'}</p></div></div>`;
+    ${c0.creation ? crExtra(c0.creation) : `<div class="sec"><h3>${v ? 'Recette d\'origine' : 'Source'}</h3><p>${c.src ? esc(c.src) + ' (ajout hors EBS)' : 'European Bartender School, chapitre 22'}</p></div>`}</div>`;
   const was = !$('#sheet').hidden;
   $('#sheet').hidden = false;
   document.body.style.overflow = 'hidden';
   if (!was){ $('.panel').scrollTop = 0; $('.close').focus(); }
   if (location.hash !== '#c' + n) history.pushState(null, '', '#c' + n);
+}
+function mineHTML(c){
+  const p = me(c.n);
+  return `<div class="mine"><div class="minebtns">
+      <button class="mb fav" data-fav aria-pressed="${!!p.fav}">${p.fav ? '♥' : '♡'} Favori</button>
+      <button class="mb" data-tried aria-pressed="${!!p.tried}">${p.tried ? '✓ ' : ''}Déjà goûté</button>
+      <span class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(i => `<button data-rate="${i}" aria-pressed="${(p.r || 0) >= i}" aria-label="${i} sur 5">★</button>`).join('')}</span></div>
+    <textarea id="pnote" rows="2" placeholder="Ma note perso : goût, variante, pour qui…" aria-label="Ma note perso">${esc(p.note || '')}</textarea></div>`;
+}
+function crExtra(cr){
+  const t = (cr.tastes || []).map(x => `<li>${esc(x.d)} · ${esc(x.v)} : ${esc(x.fix)}</li>`).join('');
+  const base = cr.twistOf && COCKTAILS.find(x => x.n === cr.twistOf);
+  return `${t ? `<div class="sec"><h3>Dégustations</h3><ul class="notes">${t}</ul></div>` : ''}
+    <div class="sec"><h3>Source</h3><p>Ma création${base ? `, twist du ${esc(base.name)}` : ''}${cr.rating ? ` · note atelier ${'★'.repeat(cr.rating)}` : ''}</p>
+    <button class="ghost" data-edit="${cr.id}">Modifier dans l'atelier</button></div>`;
 }
 function closeDetail(back = true){
   if ($('#sheet').hidden) return;
@@ -157,7 +193,18 @@ function closeDetail(back = true){
   if (back && /^#c\d+$/.test(location.hash)) history.back();
   lastFocus?.focus?.();
 }
-$('#sheet').onclick = e => { if (e.target.closest('[data-close]')) return closeDetail(); const p = e.target.closest('[data-party]'); if (p) return window.CIB.addParty(+p.dataset.party); const b = e.target.closest('[data-v]'); if (b) openDetail(curN, b.dataset.v === '1'); };
+$('#sheet').oninput = e => { if (e.target.id === 'pnote') { setMe(curN, {note: e.target.value}); renderFiches(); } };
+$('#sheet').onclick = e => { if (e.target.closest('[data-close]')) return closeDetail();
+  const mb = e.target.closest('[data-fav],[data-tried],[data-rate]');
+  if (mb) {
+    const p = me(curN);
+    if (mb.dataset.fav !== undefined) setMe(curN, {fav: !p.fav});
+    else if (mb.dataset.tried !== undefined) setMe(curN, {tried: !p.tried});
+    else { const r = +mb.dataset.rate; setMe(curN, {r: p.r === r ? 0 : r, tried: true}); }
+    const was = $('.panel').scrollTop; openDetail(curN, !!$('[data-v="1"][aria-pressed="true"]')); $('.panel').scrollTop = was; renderFiches(); return;
+  }
+  const ed = e.target.closest('[data-edit]'); if (ed) { closeDetail(); window.CIB.crea.edit(+ed.dataset.edit); return; }
+  const p = e.target.closest('[data-party]'); if (p) return window.CIB.addParty(+p.dataset.party); const b = e.target.closest('[data-v]'); if (b) openDetail(curN, b.dataset.v === '1'); };
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail() });
 addEventListener('popstate', () => {
   const m = location.hash.match(/^#c(\d+)$/);
@@ -165,6 +212,12 @@ addEventListener('popstate', () => {
 });
 
 /* ---------- Mon bar : ingrédients ---------- */
+const LV = [[1,'Plein'],[.75,'¾'],[.5,'½'],[.25,'¼'],[.1,'Fond']];
+const LVNAME = Object.fromEntries(LV);
+const hasLevel = k => unitOf(k) === 'ml' && !['lime','lemon'].includes(k) && !['celery_salt','sugar_powder','marmalade','orange_flower','vanilla_ext'].includes(k);
+const lvRows = keys => keys.length ? `<div class="lvrows">${keys.map(k => `<div class="lvrow"><span>${esc(ING[k][1])}</span><div class="lvseg" role="group" aria-label="Quantité de ${esc(ING[k][1])}">
+    <button data-lv="${k}" data-f="" aria-pressed="${levels[k] == null}">?</button>${LV.map(([f, l]) => `<button data-lv="${k}" data-f="${f}" aria-pressed="${levels[k] === f}">${l}</button>`).join('')}</div></div>`).join('')}</div>` : '';
+
 const open = new Set(prefs.open);
 function renderStock(){
   const q = norm($('#iq').value.trim());
@@ -176,7 +229,8 @@ function renderStock(){
       <summary><i></i>${esc(name)} <span class="pill ${have === keys.length ? 'full' : ''}">${have}/${keys.length}</span></summary>
       <div class="bar"><i style="width:${have / keys.length * 100}%"></i></div>
       <div class="catbtns"><button class="ghost" data-all="${cat}">Tout cocher</button><button class="ghost" data-none="${cat}">Aucun</button></div>
-      <div class="ings">${keys.map(k => `<button class="ing" data-k="${k}" aria-pressed="${bar.has(k)}">${esc(ING[k][1])}</button>`).join('')}</div>
+      <div class="ings">${keys.map(k => `<button class="ing" data-k="${k}" aria-pressed="${bar.has(k)}">${esc(ING[k][1])}${bar.has(k) && levels[k] != null ? `<small class="lvtag">${LVNAME[levels[k]]}</small>` : ''}</button>`).join('')}</div>
+      ${prefs.lv ? lvRows(keys.filter(k => bar.has(k) && hasLevel(k))) : ''}
     </details>`;
   }).join('') || '<p class="empty">Aucun ingrédient ne correspond.</p>';
 }
@@ -189,12 +243,47 @@ $('#stock').addEventListener('toggle', e => {
 $('#stock').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const vis = c => [...$('#stock').querySelectorAll(`[data-cat="${c}"] .ing`)].map(x => x.dataset.k);
-  if (b.dataset.k) bar.has(b.dataset.k) ? bar.delete(b.dataset.k) : bar.add(b.dataset.k);
+  if (b.dataset.lv) { const f = b.dataset.f; f === '' ? delete levels[b.dataset.lv] : levels[b.dataset.lv] = +f; save(LVL, levels); }
+  else if (b.dataset.k) bar.has(b.dataset.k) ? bar.delete(b.dataset.k) : bar.add(b.dataset.k);
   else if (b.dataset.all) vis(b.dataset.all).forEach(k => bar.add(k));
   else if (b.dataset.none) vis(b.dataset.none).forEach(k => bar.delete(k));
   else return;
   changed();
 };
+$('#lvToggle').onclick = () => { prefs.lv = !prefs.lv; $('#lvToggle').setAttribute('aria-pressed', !!prefs.lv); persist(); renderStock(); };
+$('#lvToggle').setAttribute('aria-pressed', !!prefs.lv);
+
+/* ---------- Sauvegarde ---------- */
+const dump = () => { const o = {}; for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k.startsWith('cib.') && k !== 'cib.lastbackup') o[k] = JSON.parse(localStorage.getItem(k)); } return {app:'cocktail-idea-bar', v:1, at:new Date().toISOString(), data:o}; };
+const showLast = () => { const d = load('cib.lastbackup', null); $('#bkLast').textContent = d ? `Dernière sauvegarde : ${d}.` : 'Aucune sauvegarde pour l\'instant.'; };
+const stamp = () => { save('cib.lastbackup', new Date().toLocaleString('fr-FR', {dateStyle:'short', timeStyle:'short'})); showLast(); };
+const bkMsg = t => { $('#bkMsg').textContent = t; };
+$('#bkDown').onclick = () => {
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(dump(), null, 1)], {type:'application/json'}));
+    a.download = `cocktail-idea-bar-${new Date().toLocaleDateString('fr-CA')}.json`;
+    document.body.append(a); a.click(); a.remove(); stamp(); bkMsg('Fichier téléchargé. Garde-le dans tes fichiers ou envoie-le toi par mail.');
+  } catch { bkMsg('Téléchargement impossible ici : utilise « Copier ».'); }
+};
+$('#bkCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(dump())); stamp(); bkMsg('Copié ! Colle-le dans une note ou un mail pour le garder.'); }
+  catch { $('#bkText').value = JSON.stringify(dump()); $('#bkText').select(); bkMsg('Copie automatique refusée : le texte est dans la case, copie-le à la main.'); }
+};
+function restore(txt){
+  let o; try { o = JSON.parse(txt); } catch { return bkMsg('Ce texte n\'est pas une sauvegarde valide.'); }
+  if (o?.app !== 'cocktail-idea-bar' || !o.data) return bkMsg('Ce fichier n\'est pas une sauvegarde de Cocktail Idea Bar.');
+  if (!$('#bkImport').dataset.sure){ $('#bkImport').dataset.sure = 1; $('#bkImport').textContent = 'Confirmer : remplacer mes données'; pendingTxt = txt; return bkMsg(`Sauvegarde du ${new Date(o.at).toLocaleString('fr-FR')} : elle remplacera tes données actuelles.`); }
+  Object.keys(localStorage).filter(k => k.startsWith('cib.')).forEach(k => localStorage.removeItem(k));
+  Object.entries(o.data).forEach(([k, v]) => k.startsWith('cib.') && localStorage.setItem(k, JSON.stringify(v)));
+  location.reload();
+}
+let pendingTxt = '';
+$('#bkFile').onchange = async e => { const f = e.target.files[0]; if (f) { $('#bkText').value = await f.text(); delete $('#bkImport').dataset.sure; $('#bkImport').textContent = 'Importer'; restore($('#bkText').value); } };
+$('#bkImport').onclick = () => restore($('#bkImport').dataset.sure ? pendingTxt : $('#bkText').value.trim());
+$('#bkText').oninput = () => { delete $('#bkImport').dataset.sure; $('#bkImport').textContent = 'Importer'; };
+showLast();
+
 $('#clearBar').onclick = () => {
   if ($('#clearBar').dataset.sure){ bar.clear(); delete $('#clearBar').dataset.sure; $('#clearBar').textContent = 'Tout décocher'; changed(); }
   else { $('#clearBar').dataset.sure = 1; $('#clearBar').textContent = 'Confirmer ?'; setTimeout(() => { delete $('#clearBar').dataset.sure; $('#clearBar').textContent = 'Tout décocher' }, 3000); }
@@ -261,7 +350,7 @@ function changed(){
   persist(); renderStock(); renderResults(); renderFiches();
   window.CIB.hooks.forEach(f => f());
 }
-window.CIB = {bar, esc, norm, hooks:[], setView, openDetail, closeDetail, changed};
+window.CIB = {bar, esc, norm, hooks:[], setView, openDetail, closeDetail, changed, findC, allC, levels, saveLevels: () => save(LVL, levels), units};
 
 /* ---------- Démarrage ---------- */
 baseChips($('#baseF'), fBases, renderFiches);

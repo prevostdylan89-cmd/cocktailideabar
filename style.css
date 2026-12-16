@@ -317,3 +317,29 @@ p.mini{margin-top:8px;font-weight:500}
 .stars button[aria-pressed=true]{color:var(--warn)}
 .tlog{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--soft)}
 .tlog b{color:var(--ink);font-weight:700}
+
+/* Favoris & note perso */
+.tag.fav{background:rgba(255,111,154,.18);color:#ff8fb1}
+.tag.star{background:rgba(255,198,92,.16);color:var(--warn)}
+.mine{margin:0 0 14px;padding:12px;border-radius:18px;background:var(--bg);border:1px solid var(--line);display:grid;gap:10px}
+.minebtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mb{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700;color:var(--soft)}
+.mb[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#0d2a21}
+.mb.fav[aria-pressed=true]{background:#ff6f9a;border-color:#ff6f9a;color:#2a0b16}
+.mine .stars{display:flex;margin-left:auto}
+.mine textarea,#bkText{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);font:inherit;font-size:16px;color:inherit;resize:vertical}
+/* Quantités */
+.lvtag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.25);font-size:11px;font-weight:800}
+.lvrows{display:grid;gap:6px;margin-top:10px}
+.lvrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:14px;font-weight:600}
+.lvseg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:2px}
+.lvseg button{border:0;background:none;min-width:38px;min-height:36px;border-radius:10px;font-weight:700;font-size:13px;color:var(--soft)}
+.lvseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#lvToggle[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.lvhint{font-size:13px;margin:8px 0 12px}
+/* Sauvegarde */
+.backup{margin-top:18px;border:1px solid var(--line);border-radius:20px;padding:12px 14px;background:var(--bg2)}
+.backup summary{cursor:pointer;font-weight:800;min-height:32px;display:flex;align-items:center}
+.backup .hint{margin:8px 0}
+.backup .actions{margin-top:8px}
+.filebtn{display:inline-flex;align-items:center;margin-bottom:8px;cursor:pointer}
