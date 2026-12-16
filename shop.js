@@ -4,7 +4,7 @@ const {bar, esc, norm} = window.CIB;
 const $ = s => document.querySelector(s);
 const SKEY = 'cib.shop.v1';
 const S = Object.assign({party:[], items:[], done:[], force:[]}, (() => { try { return JSON.parse(localStorage.getItem(SKEY)) } catch { return null } })() || {});
-S.party = S.party.filter(([n]) => COCKTAILS.some(c => c.n === n));
+S.party = S.party.filter(([n]) => window.CIB.findC(n));
 const keep = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)) } catch {} };
 
 /* ---------- Estimations (hypothèses affichées dans l'appli) ---------- */
@@ -57,7 +57,7 @@ function needs(){
     o.ml += ml || 0; o.pc += pc || 0; o.who.add(who);
   };
   for (const [n, cnt] of S.party){
-    const c = COCKTAILS.find(x => x.n === n); if (!c || !cnt) continue;
+    const c = window.CIB.findC(n); if (!c || !cnt) continue;
     const fills = c.ing.filter(l => FILL.test(l[1])).length || 1;
     for (const l of c.ing){
       const k = (l[2] || '').replace('?', ''); if (!k) continue;
@@ -93,9 +93,9 @@ function needs(){
 
 const fmtMl = ml => ml >= 1000 ? (Math.round(ml / 100) / 10).toString().replace('.', ',') + ' L' : ml >= 100 ? Math.round(ml / 10) * 10 + ' ml' : (Math.round(ml * 10) / 10).toString().replace('.', ',') + ' ml';
 const plural = l => l.replace(/^(\S+)/, (w) => /[sx]$/.test(w) ? w : w + 's').replace(/ (vert|jaune)\b/, ' $1s');
-function howMuch(o){
+function howMuch(o, minus = 0){
   const [size, unit, label] = packOf(o.keys[0]);
-  const qty = unit === 'pc' ? o.pc : o.ml;
+  const qty = unit === 'pc' ? o.pc : Math.max(1, o.ml - minus);
   const q = Math.ceil(qty - 1e-9);
   const need = unit === 'pc' ? (size === 1 ? `${q} ${q > 1 ? plural(label) : label}` : `${q} ${/menthe|basilic/.test(label) ? 'feuilles' : 'tranches'}`) : fmtMl(qty);
   if (size >= 1e9) return {need, buy:`1 ${label}`, n:1, left:''};
@@ -110,7 +110,7 @@ function renderParty(){
   const total = S.party.reduce((s, [, c]) => s + c, 0);
   $('#partyCount').textContent = S.party.length ? `${S.party.length} cocktail${S.party.length > 1 ? 's' : ''} · ${total} verre${total > 1 ? 's' : ''}` : '';
   $('#party').innerHTML = S.party.map(([n, cnt]) => {
-    const c = COCKTAILS.find(x => x.n === n);
+    const c = window.CIB.findC(n);
     return `<li><span class="pn"><button class="lnk" data-open="${n}">${esc(c.name)}</button><small>${esc(c.glass)}</small></span>
       <span class="step"><button data-dec="${n}" aria-label="Un verre de moins">−</button><input type="number" inputmode="numeric" min="1" max="999" value="${cnt}" data-cnt="${n}" aria-label="Nombre de ${esc(c.name)}"><button data-inc="${n}" aria-label="Un verre de plus">+</button></span>
       <button class="x" data-del="${n}" aria-label="Retirer ${esc(c.name)}">×</button></li>`;
@@ -122,7 +122,7 @@ function renderParty(){
 function renderPick(){
   const q = norm($('#pq').value.trim());
   const inParty = new Set(S.party.map(p => p[0]));
-  let list = COCKTAILS.filter(c => !inParty.has(c.n));
+  let list = window.CIB.allC().filter(c => !inParty.has(c.n));
   if (q) list = list.filter(c => c.search.includes(q));
   else if (bar.size) list = list.filter(c => c.units.every(u => u.keys.some(k => bar.has(k))));
   $('#pickLbl').textContent = q ? 'Résultats' : bar.size ? 'Prêts avec ton bar' : 'Suggestions';
@@ -131,16 +131,20 @@ function renderPick(){
 
 function renderList(){
   const {list, deco} = needs();
-  const buy = list.filter(o => !o.keys.some(k => bar.has(k)) || S.force.includes(o.id));
+  const L = window.CIB.levels;
+  list.forEach(o => { const k = o.keys[0], [size, unit] = packOf(k); o.avail = bar.has(k) && L[k] != null && unit === 'ml' && size < 1e9 ? L[k] * size : null; });
+  const buy = list.filter(o => !o.keys.some(k => bar.has(k)) || S.force.includes(o.id) || (o.avail != null && o.ml > o.avail));
   const have = list.filter(o => !buy.includes(o));
   const sortF = (a, b) => CATS.findIndex(x => x[0] === ING[a.keys[0]][0]) - CATS.findIndex(x => x[0] === ING[b.keys[0]][0]) || a.label.localeCompare(b.label, 'fr');
   buy.sort(sortF); have.sort(sortF);
   const done = new Set(S.done);
   const row = (o, isHave) => {
-    const h = howMuch(o), id = 'p:' + o.id;
+    const short = !isHave && o.avail != null && !S.force.includes(o.id);
+    const h = howMuch(o, short ? o.avail : 0), id = 'p:' + o.id;
+    const lvl = o.avail != null ? ` (il t'en reste ≈ ${fmtMl(o.avail)})` : '';
     return `<li class="${!isHave && done.has(id) ? 'done' : ''}">
       ${isHave ? '<span class="ck ok" aria-hidden="true">✓</span>' : `<button class="ck" data-done="${esc(id)}" aria-pressed="${done.has(id)}" aria-label="Acheté"></button>`}
-      <span class="it"><b>${esc(o.label)}</b><small>${isHave ? `Tu en as : vérifie qu'il reste ${esc(h.need)}` : `${esc(h.need)} nécessaires${h.left ? ' · ' + esc(h.left) : ''}`} · ${esc([...o.who].join(', '))}</small></span>
+      <span class="it"><b>${esc(o.label)}</b><small>${isHave ? (o.avail != null ? `${esc(fmtMl(o.ml))} nécessaires, il t'en reste ≈ ${esc(fmtMl(o.avail))} : ça suffit` : `Tu en as : vérifie qu'il reste ${esc(h.need)}`) : short ? `${esc(fmtMl(o.ml))} nécessaires${esc(lvl)} · il manque ${esc(h.need)}` : `${esc(h.need)} nécessaires${h.left ? ' · ' + esc(h.left) : ''}`} · ${esc([...o.who].join(', '))}</small></span>
       ${isHave ? `<button class="ghost sm" data-force="${esc(o.id)}">Pas assez</button>` : `<span class="qty">${esc(h.buy)}</span>${S.force.includes(o.id) ? `<button class="x" data-unforce="${esc(o.id)}" aria-label="J'en ai assez">×</button>` : ''}`}
     </li>`;
   };

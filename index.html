@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cocktail Idea Bar</title>
-<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails ou des twists de classiques, avec des corrections après dégustation, et un onglet Courses calcule les bouteilles à acheter pour une soirée. Interface sombre de bar de nuit, installable comme une app sur téléphone.">
+<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails ou des twists de classiques, avec des corrections après dégustation ; favoris notés, fiches de créations et sauvegarde des données, et un onglet Courses calcule les bouteilles à acheter pour une soirée. Interface sombre de bar de nuit, installable.">
 <meta name="description" content="Fiches cocktails et idées selon ce que tu as dans ton bar.">
 <meta name="theme-color" content="#1c0d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -56,7 +56,7 @@
       </div>
       <div class="shelf" id="shelf" aria-hidden="true"></div>
     </div>
-    <div class="seg collF" role="group" aria-label="Collection"><button data-c="" aria-pressed="true">Tous</button><button data-c="ebs" aria-pressed="false">65 EBS</button><button data-c="add" aria-pressed="false">44 ajouts</button><button data-c="virgin" aria-pressed="false">Virgin</button></div>
+    <div class="seg collF" role="group" aria-label="Collection"><button data-c="" aria-pressed="true">Tous</button><button data-c="ebs" aria-pressed="false">65 EBS</button><button data-c="add" aria-pressed="false">44 ajouts</button><button data-c="virgin" aria-pressed="false">Virgin</button><button data-c="fav" aria-pressed="false">♥ Favoris</button><button data-c="tried" aria-pressed="false">Goûtés</button></div>
     <div class="chips scrollx" id="baseF"></div>
     <p class="count" id="ficheCount"></p>
     <ul class="cards" id="list"></ul>
@@ -80,13 +80,25 @@
       <div class="pane" id="pane-stock">
         <div class="panehead">
           <h2>Mes ingrédients</h2>
-          <button class="ghost" id="clearBar">Tout décocher</button>
+          <span><button class="ghost" id="lvToggle" aria-pressed="false">Quantités</button> <button class="ghost" id="clearBar">Tout décocher</button></span>
         </div>
         <div class="searchbox small">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           <input id="iq" type="search" placeholder="Filtrer les ingrédients" autocomplete="off" aria-label="Filtrer les ingrédients">
         </div>
+        <p class="hint lvhint">Facultatif : touche « Quantités » pour dire ce qu'il reste dans tes bouteilles. Les Courses en tiennent compte.</p>
         <div id="stock"></div>
+        <details class="backup">
+          <summary>Sauvegarde de mes données</summary>
+          <p class="hint">Ton bar, tes favoris, tes créations et tes courses sont gardés dans ce navigateur seulement. Sauvegarde-les pour ne rien perdre ou les passer sur un autre appareil.</p>
+          <p class="hint" id="bkLast"></p>
+          <div class="actions"><button class="primary" id="bkDown">Télécharger la sauvegarde</button><button class="ghost" id="bkCopy">Copier</button></div>
+          <span class="lbl" style="margin-top:14px">Restaurer</span>
+          <label class="ghost filebtn">Choisir un fichier…<input type="file" id="bkFile" accept=".json,application/json" hidden></label>
+          <textarea id="bkText" rows="3" placeholder="…ou colle ici le texte de ta sauvegarde" aria-label="Texte de sauvegarde"></textarea>
+          <div class="actions"><button class="ghost" id="bkImport">Importer</button></div>
+          <p class="hint" id="bkMsg" role="status"></p>
+        </details>
       </div>
       <div class="pane" id="pane-results">
         <div class="filters">
@@ -106,7 +118,7 @@
           </div>
           <div>
             <span class="lbl">Recettes</span>
-            <div class="seg collF" role="group" aria-label="Collection"><button data-c="" aria-pressed="true">Tous</button><button data-c="ebs" aria-pressed="false">65 EBS</button><button data-c="add" aria-pressed="false">44 ajouts</button><button data-c="virgin" aria-pressed="false">Virgin</button></div>
+            <div class="seg collF" role="group" aria-label="Collection"><button data-c="" aria-pressed="true">Tous</button><button data-c="ebs" aria-pressed="false">65 EBS</button><button data-c="add" aria-pressed="false">44 ajouts</button><button data-c="virgin" aria-pressed="false">Virgin</button><button data-c="fav" aria-pressed="false">♥ Favoris</button><button data-c="tried" aria-pressed="false">Goûtés</button></div>
           </div>
           <div>
             <span class="lbl">Base</span>

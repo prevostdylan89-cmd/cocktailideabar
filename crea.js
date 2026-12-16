@@ -311,21 +311,29 @@ function drawMine(){
     const g = GLASSES.find(x => x.id === c.glass) || GLASSES[0];
     const fake = {glass:g.g, ice:c.ice, deco:c.deco || '', ing: c.rows.map(r => [ING[r.k]?.[1] || r.k, String(r.amt), r.k])};
     const tint = liquid(fake)[0] + '55';
-    return `<li class="withmiss"><button class="card" data-load="${c.id}" style="--tint:${tint}"><span class="pic">${glassSVG(fake, 'm' + c.id)}</span>
+    return `<li class="withmiss"><button class="card" data-view="${c.id}" style="--tint:${tint}"><span class="pic">${glassSVG(fake, 'm' + c.id)}</span>
       <span class="txt"><span class="no">${c.twistOf ? 'Twist' : 'Ma création'} · ${esc(c.at || '')}${c.rating ? ' · ' + '★'.repeat(c.rating) : ''}</span><h3>${esc(c.name)}</h3>
       <span class="meta">${c.rows.map(r => `${esc(ING[r.k]?.[1] || r.k)} ${fmt(r.amt)}`).join(' · ')}</span></span></button>
-      <div class="missrow"><button class="ghost" data-load="${c.id}">Ouvrir</button><button class="ghost" data-del="${c.id}">Supprimer</button></div></li>`;
+      <div class="missrow"><button class="ghost" data-load="${c.id}">Modifier</button><button class="ghost" data-party="${c.id}">+ Soirée</button><button class="ghost" data-del="${c.id}">Supprimer</button></div></li>`;
   }).join('') || '<li class="empty">Tes créations enregistrées apparaîtront ici.</li>';
 }
 $('#mine').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.load){ const c = mine.find(x => x.id === +b.dataset.load); if (c){ st = Object.assign(blank(), JSON.parse(JSON.stringify(c)), {focus: c.aromas?.[0] || null}); drawAll(); drawWheel(); drawAroma(); scrollTo({top: $('#view-crea').offsetTop - 80, behavior:'smooth'}); } }
+  if (b.dataset.view) return window.CIB.openDetail(+b.dataset.view);
+  if (b.dataset.party) return window.CIB.addParty(+b.dataset.party);
+  if (b.dataset.load) edit(+b.dataset.load);
   if (b.dataset.del){
     if (b.dataset.sure){ mine = mine.filter(x => x.id !== +b.dataset.del); save('cib.creations.v1', mine); if (st.id === +b.dataset.del) st.id = null; drawMine(); }
     else { b.dataset.sure = 1; b.textContent = 'Confirmer ?'; }
   }
 };
 
+function edit(id){
+  const c = mine.find(x => x.id === id); if (!c) return;
+  window.CIB.setView('crea');
+  st = Object.assign(blank(), JSON.parse(JSON.stringify(c)), {focus: c.aromas?.[0] || null}); drawAll(); drawWheel(); drawAroma();
+  setTimeout(() => scrollTo({top: $('#view-crea').offsetTop - 80, behavior:'smooth'}), 50);
+}
 function inspire(){
   const pool = Object.values(AR).filter(x => x.prod.some(k => ok(k) && ['spirits','liqueurs','aperitifs','jus','sirops'].includes(ING[k][0])));
   const first = pool[Math.floor(Math.random() * pool.length)] || AR.orange;
@@ -357,7 +365,7 @@ function drawAll(){
   window.CIB.onCrea?.();
 }
 window.CIB.hooks.push(() => { drawWheel(); drawAroma(); drawAll(); });
-window.CIB.crea = {get st(){ return st }, set(s){ st = Object.assign(blank(), s); drawWheel(); drawAroma(); drawAll(); }, redraw: drawAll, ok: k => ok(k), AR};
+window.CIB.crea = {get st(){ return st }, set(s){ st = Object.assign(blank(), s); drawWheel(); drawAroma(); drawAll(); }, redraw: drawAll, ok: k => ok(k), AR, edit};
 st.goals = st.goals || [];
 drawWheel(); drawAroma(); drawAll(); drawMine();
 }
