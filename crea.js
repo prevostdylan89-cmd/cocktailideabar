@@ -253,6 +253,11 @@ function drawGauges(m){
   if (!fake.ing.length) fake.ing = [['', '0', 'soda']];
   $('#pglass').innerHTML = glassSVG(fake, 'pv');
 }
+$('#pglass3d').onclick = () => {
+  const g = GLASSES.find(x => x.id === st.glass);
+  const ing = st.rows.filter(r => r.k).map(r => { const u = unitOf(r.k); return [ING[r.k][1], u === 'dash' ? r.amt + ' dashes' : u === 'pc' ? r.amt + ' pc' : String(r.amt), r.k]; });
+  window.CIB3D.open({name:st.name || 'Ma création', glass:g.g, ice:st.ice, tech:st.tech, deco:st.deco || '', ing: ing.length ? ing : [['Eau', '0', 'soda']]});
+};
 function advice(m){
   const out = [], g = GLASSES.find(x => x.id === st.glass);
   const filled = st.rows.filter(r => r.k);

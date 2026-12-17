@@ -130,13 +130,14 @@ $('#list').onclick = e => { const b = e.target.closest('[data-n]'); if (b) openD
 
 /* ---------- Fiche détaillée ---------- */
 let lastFocus = null;
-let curN = null;
+let curN = null, curC = null;
 function openDetail(n, v = false){
   const c0 = findC(n); if (!c0) return;
   if ($('#sheet').hidden) lastFocus = document.activeElement;
   curN = n;
   v = v && !!c0.virgin;
   const c = v ? {...c0, ing:c0.virgin.ing, tech:c0.virgin.tech || c0.tech, units:c0.virgin.ing.flatMap(units)} : c0;
+  curC = c;
   const m = missingOf(c);
   const status = !bar.size ? '' : m.length === 0
     ? '<p class="dstatus"><span class="tag ok">Tu as tout pour le faire</span></p>'
@@ -148,7 +149,7 @@ function openDetail(n, v = false){
     <div class="dtop" style="--tint:${tint(c)}">
       <div><span class="dno">${esc(num(c))} · ${c.base.map(b => esc(BASENAME[b])).join(', ')}</span>
       <h2 id="dName">${esc(c.name)}</h2>${status}</div>
-      ${glassSVG(c, (v ? 'dv' : 'd') + c.n)}
+      <button class="d3d" data-3d aria-label="Voir ${esc(c.name)} en 3D">${glassSVG(c, (v ? 'dv' : 'd') + c.n)}<span>Voir en 3D</span></button>
     </div>
     <div class="dbody">${vseg}${mineHTML(c0)}
     <div class="facts"><div><b>Verre</b>${esc(c.glass)}</div><div><b>Glace</b>${esc(c.ice)}</div><div><b>Technique</b>${esc(c.tech)}</div></div>
@@ -195,6 +196,7 @@ function closeDetail(back = true){
 }
 $('#sheet').oninput = e => { if (e.target.id === 'pnote') { setMe(curN, {note: e.target.value}); renderFiches(); } };
 $('#sheet').onclick = e => { if (e.target.closest('[data-close]')) return closeDetail();
+  if (e.target.closest('[data-3d]')) return window.CIB3D.open(curC);
   const mb = e.target.closest('[data-fav],[data-tried],[data-rate]');
   if (mb) {
     const p = me(curN);

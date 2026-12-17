@@ -1,5 +1,5 @@
-const CACHE = 'cib-v10';
-const SHELL = ['./','index.html','style.css','data.js','glass.js','virgin.js','flavors.js','app.js','crea.js','twist.js','shop.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+const CACHE = 'cib-v11';
+const SHELL = ['./','index.html','style.css','data.js','glass.js','virgin.js','flavors.js','app.js','crea.js','twist.js','shop.js','cocktail3d.js','vendor/three.module.min.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
