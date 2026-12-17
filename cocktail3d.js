@@ -170,7 +170,8 @@ function mix3d(its, water){
   const mcol = op ? mc.map(x => x / op) : [1, 1, 1];
   const col = tr.map((t, i) => t * (1 - milky) + mcol[i] * Math.exp(-a[i] / V * D * .7) * milky);
   const dark = 1 - (tr[0] + tr[1] + tr[2]) / 3;
-  return {col, alpha:Math.min(.97, .3 + .62 * dark + milky * .6), milky};
+  // opacité : trouble (lait, jus) ou si sombre que la lumière ne passe plus (liqueur de café, coca)
+  return {col, alpha:Math.min(1, .3 + .72 * dark ** 3 + milky * .8), milky};
 }
 function hex3d(col){ return '#' + col.map(v => Math.round(255 * Math.min(1, v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055))).map(v => v.toString(16).padStart(2, '0')).join(''); }
 
@@ -202,7 +203,7 @@ function open3d(c){
   const v = view;
   ov.querySelector('.v3dx').onclick = close3d;
   loadThree().then(T => { if (!v.dead) build3d(T, P, ov.querySelector('canvas'), v); })
-    .catch(() => { ov.querySelector('.v3dload').textContent = 'La 3D ne peut pas se charger ici (hors ligne au premier lancement ?).'; });
+    .catch(e => { console.error(e); ov.querySelector('.v3dload').textContent = 'La 3D ne peut pas se charger ici (hors ligne au premier lancement ?).'; });
 }
 function close3d(){
   if (!view) return;
@@ -263,26 +264,53 @@ function build3d(T, P, canvas, v){
     bm.position.y = G.base / 2; bm.renderOrder = 4; spin.add(bm);
   }
 
-  // liquide : une seule forme, couleurs par hauteur avec fondus entre couches
-  const liqMat = new T.MeshPhysicalMaterial({vertexColors:true, transparent:true, roughness:.3, clearcoat:.15, envMapIntensity:.35, side:T.DoubleSide, depthWrite:false});
-  liqMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * .3;'); };
-  const colAt = h => {
-    let c = P.L[0].col.slice(), a = P.L[0].alpha;
-    for (let i = 1; i < P.L.length; i++) {
-      const b = P.L[i - 1].top, w = Math.max(.12, Math.min(P.L[i].kind === 'float' || P.L[i].kind === 'top' ? P.L[i].blend : P.L[i - 1].blend, (P.L[i].top - (P.L[i - 1].top)) * 1.6 + .2));
-      const ctr = b + (P.L[i - 1].kind === 'sink' ? w * .35 : P.L[i].kind === 'float' ? -w * .3 : P.L[i].kind === 'top' ? w * .2 : 0);
-      let t = (h - (ctr - w / 2)) / w; t = Math.max(0, Math.min(1, t)); t = t * t * (3 - 2 * t);
-      c = c.map((x, j) => x + (P.L[i].col[j] - x) * t); a += (P.L[i].alpha - a) * t;
-    }
-    return [c, a];
+  // liquide : une seule forme ; couleur calculée au pixel, avec des frontières qui ondulent
+  // (sink et float façon lampe à lave, couches nettes pour un layer).
+  const level = P.level, NL = Math.min(8, P.L.length);
+  const U = {uN:{value:NL}, uTime:{value:0}, uY0:{value:y0}, uTop:{value:new Array(8).fill(0)}, uCol:{value:Array.from({length:8}, () => new T.Vector3())},
+    uAl:{value:new Array(8).fill(1)}, uBl:{value:new Array(8).fill(.5)}, uAmp:{value:new Array(8).fill(0)}, uSp:{value:new Array(8).fill(0)}};
+  P.L.slice(0, 8).forEach((l, i) => {
+    U.uCol.value[i].set(...l.col); U.uAl.value[i] = l.alpha;
+    if (!i) return;
+    const lo = P.L[i - 1], th = l.top - lo.top;
+    let b = lo.top, w = Math.max(.12, Math.min(lo.blend, th * 1.6 + .2)), amp = .12, sp = .2;
+    if (lo.kind === 'sink') { b = Math.max(lo.top, level * .3); w = level * .18; amp = level * .19; sp = .35; }
+    else if (l.kind === 'float') { b = Math.min(lo.top, level - Math.max(th, level * .12)); w = Math.min(1.2, level * .1); amp = level * .06; sp = .25; }
+    else if (l.kind === 'top') { w = Math.min(3, level * .3); amp = level * .08; }
+    else if (l.kind === 'layer') { w = .12; amp = .05; sp = .1; }
+    U.uTop.value[i] = b; U.uBl.value[i] = w; U.uAmp.value[i] = amp; U.uSp.value[i] = sp;
+  });
+  // deux passes : la partie opaque écrit la profondeur (rien ne se voit à travers), la partie translucide se dessine après la glace
+  const liqPass = opaque => { const m = new T.MeshPhysicalMaterial({transparent:!opaque, depthWrite:opaque, roughness:.3, clearcoat:.15, envMapIntensity:.35, side:T.DoubleSide});
+    m.onBeforeCompile = sh => liqShader(sh, opaque); m.customProgramCacheKey = () => 'liq' + opaque; return m; };
+  const liqShader = (sh, opaque) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLoc = position;');
+    sh.fragmentShader = `varying vec3 vLoc; uniform int uN; uniform float uTime, uY0; uniform float uTop[8], uAl[8], uBl[8], uAmp[8], uSp[8]; uniform vec3 uCol[8];
+float hs(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(hs(i), hs(i + vec3(1,0,0)), f.x), mix(hs(i + vec3(0,1,0)), hs(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hs(i + vec3(0,0,1)), hs(i + vec3(1,0,1)), f.x), mix(hs(i + vec3(0,1,1)), hs(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + sh.fragmentShader
+      .replace('#include <color_fragment>', `float lh = vLoc.y - uY0; vec3 liqC = uCol[0]; float liqA = uAl[0];
+  for (int i = 1; i < 8; i++) { if (i >= uN) break;
+    float fi = float(i);
+    vec3 q = vec3(vLoc.x * .7, lh * .35 - uTime * uSp[i], vLoc.z * .7) + fi * 3.7;
+    float n = vn(q) * .65 + vn(q * 2.3 + vec3(0., -uTime * uSp[i], 0.)) * .35;
+    float bd = uTop[i] + (n - .5) * 2.4 * uAmp[i];
+    float t = smoothstep(bd - uBl[i] * .5, bd + uBl[i] * .5, lh);
+    liqC = mix(liqC, uCol[i], t); liqA = mix(liqA, uAl[i], t); }
+  ${opaque ? 'if (liqA < .9) discard; liqA = 1.;' : 'if (liqA >= .9) discard;'}
+  diffuseColor.rgb = liqC; diffuseColor.a = liqA;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += liqC * .3;');
   };
-  const level = P.level, lp = [new T.Vector2(0, y0 + .02)], steps = 70;
+  const lp = [new T.Vector2(0, y0 + .02)], steps = 70;
   for (let i = 0; i <= steps; i++) { const h = Math.max(.02, level * i / steps); lp.push(new T.Vector2(Math.max(.01, rAt(G, h) - .03), y0 + h)); }
   lp.push(new T.Vector2(0, y0 + level));
-  const lg = new T.LatheGeometry(lp, 64), pos = lg.attributes.position, cols = new Float32Array(pos.count * 4);
-  for (let i = 0; i < pos.count; i++) { const [c, a] = colAt(pos.getY(i) - y0); cols.set([...c, a], i * 4); }
-  lg.setAttribute('color', new T.BufferAttribute(cols, 4));
-  const liquid = new T.Mesh(lg, liqMat); liquid.renderOrder = 2; spin.add(liquid);
+  const lgeo = new T.LatheGeometry(lp, 72);
+  const liqO = new T.Mesh(lgeo, liqPass(true)); spin.add(liqO);
+  const liqT = new T.Mesh(lgeo, liqPass(false)); liqT.renderOrder = 2; spin.add(liqT);
+  v.U = U;
   // ménisque lumineux
   const men = new T.Mesh(new T.TorusGeometry(rAt(G, level) - .06, .035, 8, 72), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.35, depthWrite:false}));
   men.rotation.x = Math.PI / 2; men.position.y = y0 + level; men.renderOrder = 3; spin.add(men);
@@ -296,7 +324,7 @@ function build3d(T, P, canvas, v){
     const fp = [new T.Vector2(0, y0 + level)];
     for (let i = 0; i <= 10; i++) { const h = level + P.foam * i / 10; fp.push(new T.Vector2(rAt(G, Math.min(G.H, h)) - .04, y0 + h)); }
     for (let i = 1; i <= 6; i++) { const t = i / 6; fp.push(new T.Vector2((rAt(G, Math.min(G.H, level + P.foam)) - .04) * Math.cos(t * Math.PI / 2), y0 + level + P.foam + .25 * Math.sin(t * Math.PI / 2))); }
-    const foam = new T.Mesh(new T.LatheGeometry(fp, 64), new T.MeshStandardMaterial({color:fc, roughness:.95, transparent:true, opacity:.96}));
+    const foam = new T.Mesh(new T.LatheGeometry(fp, 64), new T.MeshStandardMaterial({color:fc, roughness:.95}));
     foam.renderOrder = 3; spin.add(foam);
   }
 
@@ -323,7 +351,7 @@ function build3d(T, P, canvas, v){
         const rr = Math.max(0, Math.min(off, rAt(G, yy) - a * .62));
         m.position.set(Math.cos(ang) * rr, y0 + yy, Math.sin(ang) * rr);
         m.rotation.set(rnd() * .5 - .25, rnd() * 3, rnd() * .5 - .25);
-        m.renderOrder = 3; iceGroup.add(m);
+        m.renderOrder = 1; iceGroup.add(m);
       }
     }
   } else if (P.ice === 'crushed') {
@@ -334,7 +362,7 @@ function build3d(T, P, canvas, v){
       const an = rnd() * 6.283; d.position.set(Math.cos(an) * rr, y0 + y, Math.sin(an) * rr);
       d.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6); const s = .6 + rnd() * .8; d.scale.set(s, s * (.6 + rnd() * .5), s); d.updateMatrix(); im.setMatrixAt(cnt++, d.matrix);
     }
-    im.count = cnt; im.renderOrder = 3; iceGroup.add(im);
+    im.count = cnt; im.renderOrder = 1; iceGroup.add(im);
   }
 
   // menthe / quartiers écrasés
@@ -351,9 +379,9 @@ function build3d(T, P, canvas, v){
   // bulles
   let bub = null; const bubD = [];
   if (P.fizzy) {
-    bub = new T.InstancedMesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.75, depthWrite:false}), 70);
+    bub = new T.InstancedMesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.75}), 70);
     for (let i = 0; i < 70; i++) { const an = rnd() * 6.283; bubD.push({an, rf:Math.sqrt(rnd()) * .85, y:rnd() * level, sp:.6 + rnd() * 1.4, s:.6 + rnd() * .9}); }
-    bub.renderOrder = 3; spin.add(bub);
+    bub.renderOrder = 1; spin.add(bub);
   }
 
   // décoration
@@ -402,6 +430,7 @@ function build3d(T, P, canvas, v){
     if (bub) { bubD.forEach((b, i) => { b.y += dt * b.sp; if (b.y > level - .05) b.y = 0; const rr = (rAt(G, b.y) - .15) * b.rf;
       dObj.position.set(Math.cos(b.an) * rr, y0 + b.y, Math.sin(b.an) * rr); dObj.scale.setScalar(b.s * (.7 + b.y / level * .6)); dObj.updateMatrix(); bub.setMatrixAt(i, dObj.matrix); });
       bub.instanceMatrix.needsUpdate = true; }
+    U.uTime.value = now / 1000;
     place(); renderer.render(scene, cam);
     v.raf = requestAnimationFrame(loop);
   };
