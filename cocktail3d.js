@@ -2,7 +2,7 @@
 // Chaque ingrédient a une couleur enregistrée ; le mélange, les couches (sink, float, layer, top),
 // la glace, la mousse, les bulles et la déco viennent de la recette, des quantités et de la technique.
 
-// [couleur, force de la couleur 0-1, côté laiteux/opaque 0-1]
+// [couleur, force de la couleur (1 = normal, plus = colorant très concentré), côté laiteux/opaque 0-1]
 const COL3D = {
   gin:['#f4f8ff',.03,0], vodka:['#f4f8ff',.03,0], citron_vodka:['#f8f4dc',.05,0], vanilla_vodka:['#f6efdc',.06,0], old_tom:['#f6f2e4',.05,0],
   light_rum:['#fbf6e6',.05,0], amber_rum:['#b8661e',.55,0], dark_rum:['#7a3510',.75,0], navy_rum:['#5e240a',.8,0], blackstrap_rum:['#2a0d04',.95,0],
@@ -11,8 +11,8 @@ const COL3D = {
   bourbon:['#c0651c',.55,0], scotch:['#cf8c2c',.45,0], islay:['#c99a3a',.42,0], jack:['#b85e1c',.55,0], rye:['#b5601e',.55,0], irish:['#c8862c',.45,0],
   cognac:['#a8501a',.6,0], brandy:['#b05e1f',.55,0], calvados:['#c9822a',.5,0], pisco:['#f6f2e6',.03,0], aguardiente:['#f6f2e6',.03,0], grappa:['#f6f2e6',.03,0],
   absinthe:['#9fd18a',.45,.1],
-  triple_sec:['#f6f6ee',.03,0], coffee:['#4a1e08',.95,0], amaretto:['#b5641f',.5,0], baileys:['#d8b48a',.8,.95], drambuie:['#c8862a',.5,0],
-  peach:['#f4b46a',.35,0], cassis:['#7a0a34',.97,0], mure:['#3a0628',.97,0], chambord:['#58082a',.95,0], passion_liq:['#ffb02e',.55,0],
+  triple_sec:['#f6f6ee',.03,0], coffee:['#1e0c06',.95,0], amaretto:['#b5641f',.5,0], baileys:['#d8b48a',.8,.95], drambuie:['#c8862a',.5,0],
+  peach:['#f4b46a',.35,0], cassis:['#7a0a34',1.8,0], mure:['#3a0628',1.8,0], chambord:['#58082a',1.6,0], passion_liq:['#ffb02e',.55,0],
   maraschino:['#f6f6ee',.03,0], chartreuse_v:['#7fc93a',.7,0], chartreuse_j:['#e8d23a',.55,0], apple:['#8fe36a',.6,0],
   cherry_brandy:['#a1102a',.85,0], benedictine:['#c68a2a',.55,0], coconut_liq:['#f8f8f2',.05,.05], cacao:['#3a1a0c',.9,0], cacao_b:['#f6f2e8',.04,0],
   menthe_b:['#f4f8f6',.03,0], menthe_v:['#12b84a',.85,0], violette:['#8a6ad8',.6,0], apricot:['#ff9a3a',.6,0], elderflower_liq:['#f6f0c8',.1,0],
@@ -20,10 +20,10 @@ const COL3D = {
   campari:['#d40e28',.85,0], aperol:['#ff5a16',.75,0], sweet_vermouth:['#741c0e',.75,0], dry_vermouth:['#f2eecf',.08,0],
   porto:['#5a081c',.9,0], tawny:['#9a4418',.8,0], lillet:['#f2d88a',.3,0], champagne:['#f5e3a0',.1,0], prosecco:['#f6e8ac',.09,0],
   angostura:['#6a1408',.95,0], orange_bitters:['#d07a2a',.7,0], peychauds:['#c4142e',.9,0], chocolate_bitters:['#3a1808',.9,0],
-  sugar:['#f8f8f4',.02,0], grenadine:['#c00c28',.97,0], orgeat:['#f2ead8',.3,.45], vanilla:['#e9c98a',.2,0], cinnamon:['#b0602a',.4,0],
+  sugar:['#f8f8f4',.02,0], grenadine:['#c00c28',1.4,0], orgeat:['#f2ead8',.3,.45], vanilla:['#e9c98a',.2,0], cinnamon:['#b0602a',.4,0],
   lime_cordial:['#c8e870',.5,.1], honey:['#e8a83a',.6,.1], agave:['#e8c87a',.35,0], demerara:['#a8621f',.6,0],
   elderflower_cordial:['#f6f0c8',.15,0], chamomile:['#f2d880',.3,0], cane_juice:['#c8d890',.4,.3],
-  lime:['#e8f2b0',.2,.1], lemon:['#f5ee9e',.22,.1], orange_juice:['#ff9a14',.85,.6], cranberry:['#c4163a',.85,0],
+  lime:['#e8f2b0',.2,.1], lemon:['#f5ee9e',.22,.1], orange_juice:['#ff9a14',.85,.6], cranberry:['#c4163a',1.1,0],
   pineapple:['#f6d24a',.7,.55], grapefruit:['#f4e4a8',.5,.4], pink_grapefruit:['#ffa08a',.6,.4], tomato:['#c4261a',1,.9],
   tonic:['#f2f8ff',.02,0], coca:['#3a1206',.95,0], ginger_beer:['#e8d6a0',.35,.12], ginger_ale:['#e8c06a',.3,0],
   soda:['#f4f8fa',.01,0], lemonade:['#f8f6e6',.05,.05],
@@ -165,13 +165,15 @@ function mix3d(its, water){
     op += v * o; mc = mc.map((x, i) => x + rc[i] * v * o);
   });
   if (!V) return {col:rgb3d(CLEAR3D), alpha:.3, milky:0};
-  const D = 2.6, tr = a.map(x => Math.exp(-x / V * D));
+  const D = 3.2, tr = a.map(x => Math.exp(-x / V * D));
   const milky = Math.min(1, op / V * 1.4);
   const mcol = op ? mc.map(x => x / op) : [1, 1, 1];
   const col = tr.map((t, i) => t * (1 - milky) + mcol[i] * Math.exp(-a[i] / V * D * .7) * milky);
+  // une couche d'un seul ingrédient (sink, float, layer) garde sa vraie couleur
+  if (its.length === 1 && !water) col.splice(0, 3, ...rgb3d((COL3D[its[0].key] || [CLEAR3D])[0]));
   const dark = 1 - (tr[0] + tr[1] + tr[2]) / 3;
   // opacité : trouble (lait, jus) ou si sombre que la lumière ne passe plus (liqueur de café, coca)
-  return {col, alpha:Math.min(1, .3 + .72 * dark ** 3 + milky * .8), milky};
+  return {col, alpha:Math.min(1, .3 + .3 * Math.min(1, dark * 3) + .45 * dark ** 1.5 + milky * .8), milky};
 }
 function hex3d(col){ return '#' + col.map(v => Math.round(255 * Math.min(1, v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055))).map(v => v.toString(16).padStart(2, '0')).join(''); }
 
