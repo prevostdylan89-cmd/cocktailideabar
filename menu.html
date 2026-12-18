@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carte des cocktails</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c0d18">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#160913;--bg2:#24101f;--card:#2c1527;--line:rgba(255,220,240,.1);--ink:#fff3f7;--soft:#c8a9bb;--accent:#ff6f4f;--accent2:#ff9e5e;--mint:#7fe0c0;--warn:#ffc65c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100dvh;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(600px 400px at 85% -5%,rgba(255,111,79,.28),transparent 70%),radial-gradient(500px 420px at -10% 30%,rgba(127,224,192,.12),transparent 70%),radial-gradient(700px 500px at 60% 110%,rgba(160,60,140,.25),transparent 70%)}
+h1,h2{font-family:Unbounded,Figtree,system-ui,sans-serif;line-height:1.1;margin:0;letter-spacing:-.01em}
+main{max-width:760px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(40px + env(safe-area-inset-bottom,0px))}
+header{text-align:center;margin-bottom:26px}
+.kick{color:var(--accent2);font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:13px}
+header h1{font-size:clamp(30px,8vw,46px);font-weight:800;margin:8px 0}
+header .date{color:var(--soft);font-size:16px}header .date::first-letter{text-transform:uppercase}
+header .msg{margin:14px auto 0;max-width:40ch;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:10px 16px;font-weight:600}
+.seg{display:flex;gap:4px;background:var(--bg2);padding:4px;border-radius:16px;border:1px solid var(--line);margin:0 auto 18px;max-width:360px}
+.seg button{flex:1;border:0;background:none;border-radius:12px;padding:9px 12px;min-height:44px;color:var(--soft);font:inherit;font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+ul{list-style:none;margin:0;padding:0}
+.list{display:grid;gap:14px}
+.ck{background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:grid;grid-template-columns:118px minmax(0,1fr)}
+.pic{display:grid;place-items:end center;padding:12px 6px 8px;background:radial-gradient(circle at 50% 75%,var(--tint),transparent 72%)}
+.pic .glass{width:104px;height:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.pic.photo{padding:0;place-items:stretch}
+.pic.photo img{width:100%;height:100%;object-fit:cover;min-height:150px;display:block}
+.txt{padding:16px 16px 16px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.pic.photo+.txt{padding-left:16px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ck h2{font-size:19px;font-weight:700}
+.price{font-family:Unbounded,sans-serif;font-weight:700;color:var(--accent2);white-space:nowrap}
+.desc{margin:0;color:var(--ink);font-size:15.5px}
+.ings{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--soft);font-size:14.5px}
+.ings li{display:flex;align-items:center;gap:6px}
+.ings i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.ings b{color:var(--ink);font-weight:600}
+.tag{align-self:flex-start;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(127,214,255,.16);color:#7fd6ff}
+.bub{animation:bub 2.4s ease-in infinite}@keyframes bub{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.bub{animation:none}}
+.err{text-align:center;color:var(--soft);background:var(--bg2);border:1px dashed var(--line);border-radius:22px;padding:28px;margin-top:40px}
+footer{text-align:center;color:var(--soft);font-size:14px;margin-top:30px}
+@media(max-width:420px){.ck{grid-template-columns:92px minmax(0,1fr)}.pic .glass{width:84px}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script src="data.js"></script>
+<script src="glass.js"></script>
+<script src="virgin.js"></script>
+<script src="menu.js"></script>
+</body>
+</html>

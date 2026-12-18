@@ -68,6 +68,7 @@ function setView(v){
   $('#view-bar').hidden = v !== 'bar';
   $('#view-crea').hidden = v !== 'crea';
   $('#view-shop').hidden = v !== 'shop';
+  $('#view-soirees').hidden = v !== 'soirees';
   persist();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { setView(b.dataset.view); scrollTo(0,0) });
@@ -163,7 +164,7 @@ function openDetail(n, v = false){
       const st = bar.size ? (!l[2] ? '' : opt ? '<span class="st s">à côté</span>' : lineOk(l) ? '<span class="st y">✓ j\'ai</span>' : '<span class="st n">manque</span>') : '';
       return `<li><span class="nm"><i class="dot" style="--c:${col}"></i><span>${esc(l[0])}${st}${fr ? `<span class="fr">${esc(fr)}</span>` : ''}</span></span><span class="q">${esc(qty)}</span></li>`;
     }).join('')}</ul></div>
-    <button class="primary partyBtn" data-party="${n}">${window.CIB.inParty?.(n) ? '✓ Dans ma soirée · voir la liste' : '+ Ajouter à ma soirée'}</button>
+    <div class="dadd"><button class="primary partyBtn" data-party="${n}">${window.CIB.inParty?.(n) ? '✓ Dans mes courses · voir la liste' : '+ Ajouter aux courses'}</button>${window.CIB.evSelect?.(n) || ''}</div>
     <div class="sec"><h3>Décoration</h3><p>${esc(c.deco)}</p></div>${notes}
     ${c0.creation ? crExtra(c0.creation) : `<div class="sec"><h3>${v ? 'Recette d\'origine' : 'Source'}</h3><p>${c.src ? esc(c.src) + ' (ajout hors EBS)' : 'European Bartender School, chapitre 22'}</p></div>`}</div>`;
   const was = !$('#sheet').hidden;
@@ -194,6 +195,7 @@ function closeDetail(back = true){
   if (back && /^#c\d+$/.test(location.hash)) history.back();
   lastFocus?.focus?.();
 }
+$('#sheet').onchange = e => { const s = e.target.closest('[data-evadd]'); if (s && s.value) window.CIB.evAdd(+s.dataset.evadd, s.value); };
 $('#sheet').oninput = e => { if (e.target.id === 'pnote') { setMe(curN, {note: e.target.value}); renderFiches(); } };
 $('#sheet').onclick = e => { if (e.target.closest('[data-close]')) return closeDetail();
   if (e.target.closest('[data-3d]')) return window.CIB3D.open(curC);
@@ -352,7 +354,7 @@ function changed(){
   persist(); renderStock(); renderResults(); renderFiches();
   window.CIB.hooks.forEach(f => f());
 }
-window.CIB = {bar, esc, norm, hooks:[], setView, openDetail, closeDetail, changed, findC, allC, levels, saveLevels: () => save(LVL, levels), units};
+window.CIB = {bar, esc, norm, hooks:[], setView, openDetail, closeDetail, changed, findC, allC, levels, fav: n => !!me(n).fav, saveLevels: () => save(LVL, levels), units};
 
 /* ---------- Démarrage ---------- */
 baseChips($('#baseF'), fBases, renderFiches);
