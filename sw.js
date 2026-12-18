@@ -1,4 +1,4 @@
-const CACHE = 'cib-v14';
+const CACHE = 'cib-v15';
 const SHELL = ['./','index.html','style.css','data.js','glass.js','virgin.js','flavors.js','app.js','crea.js','twist.js','shop.js','cocktail3d.js','vendor/three.module.min.js','soiree.js','vendor/qrcode.js','menu.html','menu.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
