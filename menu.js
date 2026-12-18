@@ -60,7 +60,7 @@ const items = (P.c || []).map(o => {
     c = {name:b.name, glass:b.glass, ice:b.ice, tech:(v && b.virgin.tech) || b.tech, deco:b.deco, ing:(v ? b.virgin.ing : b.ing).map(l => [l[0], '', l[2]]), virgin:!!v};
   }
   c.deco = c.deco || ''; c.ice = c.ice || ''; c.glass = c.glass || ''; c.ing = c.ing || [];
-  return {c, d:o.d, p:o.p, i:o.i};
+  return {c, d:o.d, p:o.p, i:o.i, a:!!o.a && !c.virgin};
 }).filter(Boolean);
 
 const fmtDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}) : '';
@@ -69,8 +69,8 @@ let filter = '';
 document.title = `${P.t || 'Soirée'} · Carte des cocktails`;
 
 function draw(){
-  const list = items.filter(x => !filter || (filter === 'v' ? x.c.virgin : !x.c.virgin));
-  const hasV = items.some(x => x.c.virgin) && items.some(x => !x.c.virgin);
+  const list = items.filter(x => !filter || (filter === 'v' ? x.c.virgin || x.a : !x.c.virgin));
+  const hasV = items.some(x => x.c.virgin || x.a) && items.some(x => !x.c.virgin);
   app.innerHTML = `<header><div class="kick">La carte des cocktails</div><h1>${esc(P.t || 'Ce soir')}</h1>
       ${P.d ? `<div class="date">${esc(fmtDate(P.d))}</div>` : ''}${P.m ? `<p class="msg">${esc(P.m)}</p>` : ''}</header>
     ${hasV ? `<div class="seg" role="group" aria-label="Filtrer"><button data-f="" aria-pressed="${!filter}">Tout</button><button data-f="a" aria-pressed="${filter === 'a'}">Avec alcool</button><button data-f="v" aria-pressed="${filter === 'v'}">Sans alcool</button></div>` : ''}
@@ -79,7 +79,7 @@ function draw(){
       return `<li class="ck" style="--tint:${liquid(c)[0]}55">
         <div class="pic${img ? ' photo' : ''}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('photo');this.outerHTML=this.parentNode.dataset.svg">` : glassSVG(c, 'm' + i)}</div>
         <div class="txt"><div class="top"><h2>${esc(c.name)}</h2>${x.p ? `<span class="price">${esc(x.p)}</span>` : ''}</div>
-          ${c.virgin ? '<span class="tag">Sans alcool</span>' : ''}
+          ${c.virgin ? '<span class="tag">Sans alcool</span>' : x.a ? '<span class="tag">Existe aussi en sans alcool</span>' : ''}
           ${x.d ? `<p class="desc">${esc(x.d)}</p>` : ''}
           <ul class="ings">${c.ing.filter(l => l[0] && !HIDE.has(String(l[0]).trim().toLowerCase())).map(l => `<li><i style="--c:${dotCol(l[2])}"></i>${esc(frName(l[0]))}</li>`).join('')}</ul>
         </div></li>`;

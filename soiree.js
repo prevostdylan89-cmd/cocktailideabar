@@ -73,7 +73,7 @@ function renderOne(e){
 
 function headHTML(it){
   const ed = edited(it);
-  return `<span class="evtags">${ed ? '<span class="tag m1">Modifiée pour la soirée</span>' : '<span class="tag">Fiche de base</span>'}${it.virgin ? '<span class="tag v">Virgin</span>' : ''}${it.price ? `<span class="tag">${esc(it.price)}</span>` : ''}</span>`;
+  return `<span class="evtags">${ed ? '<span class="tag m1">Modifiée pour la soirée</span>' : '<span class="tag">Fiche de base</span>'}${it.virgin ? '<span class="tag v">Virgin</span>' : it.na ? '<span class="tag v">+ sans alcool</span>' : ''}${it.price ? `<span class="tag">${esc(it.price)}</span>` : ''}</span>`;
 }
 
 function itemHTML(e, it, i){
@@ -86,6 +86,7 @@ function itemHTML(e, it, i){
       </button>
       <span class="evmove"><button class="ghost" data-up="${i}" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button class="ghost" data-down="${i}" aria-label="Descendre" ${i < e.items.length - 1 ? '' : 'disabled'}>↓</button></span>
     </div>
+    ${it.virgin ? '' : `<button class="natog" data-na="${it.id}" aria-pressed="${!!it.na}"><i aria-hidden="true"></i>Aussi disponible en sans alcool</button>`}
     ${ed ? editHTML(it) : open ? ficheHTML(it) : ''}
   </li>`;
 }
@@ -150,6 +151,7 @@ function payload(e){
     if (isBase(it.from) && !edited(it)) { o.n = it.from; if (it.virgin) o.v = 1; }
     else o.r = {name:it.c.name, glass:it.c.glass, ice:it.c.ice, tech:it.c.tech, deco:it.c.deco, base:it.c.base,
       ing:it.c.ing.map(l => [l[0], '', l[2]]), v:it.virgin ? 1 : undefined};
+    if (it.na && !it.virgin) o.a = 1;
     if (it.desc) o.d = it.desc; if (it.price) o.p = it.price; if (it.img) o.i = it.img;
     return o;
   })};
@@ -258,6 +260,7 @@ $('#evItems').onclick = x => {
   const t = x.target, b = t.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.toggle) { if (editIt === d.toggle) editIt = null; else openIt = openIt === d.toggle ? null : d.toggle; }
+  else if (d.na) { const it = findIt(d.na); it.na = !it.na; keep(); }
   else if (d.up) return move(+d.up, -1);
   else if (d.down) return move(+d.down, 1);
   else if (d.edit) { editIt = d.edit; openIt = null; }
