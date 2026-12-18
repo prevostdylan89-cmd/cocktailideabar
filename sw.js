@@ -1,4 +1,4 @@
-const CACHE = 'cib-v12';
+const CACHE = 'cib-v13';
 const SHELL = ['./','index.html','style.css','data.js','glass.js','virgin.js','flavors.js','app.js','crea.js','twist.js','shop.js','cocktail3d.js','vendor/three.module.min.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -15,6 +15,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin !== location.origin) return;
   // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
-  e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; })
+  // no-cache : redemande toujours au serveur (GitHub Pages garde 10 min en cache sinon)
+  e.respondWith(fetch(r, {cache:'no-cache'}).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; })
     .catch(() => caches.match(r, {ignoreSearch:true}).then(hit => hit || caches.match('index.html'))));
 });
