@@ -36,7 +36,7 @@ function addTo(e, n){
   keep();
 }
 function newEvent(name, date){
-  const e = {id:uid('e'), name:name || 'Ma soirée', date:date || '', msg:'', doses:false, items:[], at:Date.now()};
+  const e = {id:uid('e'), name:name || 'Ma soirée', date:date || '', msg:'', items:[], at:Date.now()};
   EV.unshift(e); keep(); return e;
 }
 
@@ -64,7 +64,6 @@ function renderList(){
 
 function renderOne(e){
   $('#evName').value = e.name; $('#evDate').value = e.date || ''; $('#evMsg').value = e.msg || '';
-  $('#evDoses').setAttribute('aria-pressed', !!e.doses);
   $('#evItemsN').textContent = `${e.items.length} cocktail${e.items.length > 1 ? 's' : ''}`;
   $('#evItems').innerHTML = e.items.map((it, i) => itemHTML(e, it, i)).join('')
     || '<li class="empty">Ajoute les cocktails que tu vas servir avec la recherche ci-dessous.</li>';
@@ -145,12 +144,12 @@ function renderPick(){
 /* ---------- Menu client : lien et QR ---------- */
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 function payload(e){
-  return {v:1, t:e.name, d:e.date || undefined, m:e.msg || undefined, q:e.doses ? 1 : undefined, c:e.items.map(it => {
+  return {v:1, t:e.name, d:e.date || undefined, m:e.msg || undefined, c:e.items.map(it => {
     const o = {};
     // Fiche de base non modifiée : seul son numéro voyage, la page client la relit dans data.js.
     if (isBase(it.from) && !edited(it)) { o.n = it.from; if (it.virgin) o.v = 1; }
     else o.r = {name:it.c.name, glass:it.c.glass, ice:it.c.ice, tech:it.c.tech, deco:it.c.deco, base:it.c.base,
-      ing:it.c.ing.map(l => e.doses ? [l[0], l[1], l[2]] : [l[0], '', l[2]]), v:it.virgin ? 1 : undefined};
+      ing:it.c.ing.map(l => [l[0], '', l[2]]), v:it.virgin ? 1 : undefined};
     if (it.desc) o.d = it.desc; if (it.price) o.p = it.price; if (it.img) o.i = it.img;
     return o;
   })};
@@ -183,7 +182,7 @@ async function renderQR(){
       <div class="qrimg" id="evQRimg">${qr.createSvgTag({cellSize:6, margin:3, scalable:true})}</div>
       <div class="qrside">
         ${changed ? '<p class="qrwarn">Tu as modifié la soirée depuis la dernière impression : le QR a changé, pense à réimprimer ou retélécharger le nouveau.</p>' : ''}
-        <p class="hint">Les clients scannent ce code et voient seulement le menu de « ${esc(e.name)} » : ${e.items.length} cocktail${e.items.length > 1 ? 's' : ''}, avec image et ingrédients${e.doses ? ' et doses' : ''}. Rien d'autre de l'app.</p>
+        <p class="hint">Les clients scannent ce code et voient seulement le menu de « ${esc(e.name)} » : ${e.items.length} cocktail${e.items.length > 1 ? 's' : ''}, avec image et ingrédients (sans les doses). Rien d'autre de l'app.</p>
         <div class="actions">
           <a class="primary" href="${esc(qrUrl)}" target="_blank" rel="noopener">Voir le menu client</a>
           <button class="ghost" data-qr="png">Télécharger le QR</button>
@@ -236,7 +235,6 @@ $('#evBack').onclick = () => { cur = null; render(); scrollTo(0, 0); };
 $('#evName').oninput = () => { ev().name = $('#evName').value || 'Ma soirée'; keep(); renderQR(); };
 $('#evDate').onchange = () => { ev().date = $('#evDate').value; keep(); };
 $('#evMsg').oninput = () => { ev().msg = $('#evMsg').value; keep(); renderQR(); };
-$('#evDoses').onclick = () => { const e = ev(); e.doses = !e.doses; keep(); render(); };
 $('#evq').oninput = renderPick;
 $('#evPick').onclick = x => { const b = x.target.closest('[data-add]'); if (b) { addTo(ev(), +b.dataset.add); render(); } };
 $('#evDup').onclick = () => {
