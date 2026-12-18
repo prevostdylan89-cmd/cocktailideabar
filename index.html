@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cocktail Idea Bar</title>
-<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails ou des twists de classiques, avec des corrections après dégustation ; favoris notés, fiches de créations et sauvegarde des données, et un onglet Courses calcule les bouteilles à acheter pour une soirée. Interface sombre de bar de nuit, installable.">
+<meta name="claude:search" content="Application de cocktails qui regroupe 109 fiches techniques (verre, glace, technique, ingrédients, décoration) et un onglet Mon bar où l'on coche ses bouteilles, sirops, jus et softs pour voir les cocktails réalisables ou ceux où il manque un ingrédient. Un atelier de création avec une roue des saveurs aide à inventer ses propres cocktails ou des twists de classiques, avec des corrections après dégustation ; favoris notés, fiches de créations et sauvegarde des données, un onglet Courses calcule les bouteilles à acheter pour une soirée, et un onglet Soirées regroupe les fiches d'une soirée en copies modifiables avec un QR code vers un menu client. Interface sombre de bar de nuit, installable.">
 <meta name="description" content="Fiches cocktails et idées selon ce que tu as dans ton bar.">
 <meta name="theme-color" content="#1c0d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,6 +39,9 @@
     <button role="tab" id="tab-shop" data-view="shop" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7 M9.5 20a1 1 0 1 0 .01 0 M17 20a1 1 0 1 0 .01 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
       <span>Courses</span><span id="shopCount" class="pill"></span></button>
+    <button role="tab" id="tab-soirees" data-view="soirees" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z M14 18h2 M18 14h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>Soirées</span><span id="evCount" class="pill"></span></button>
   </nav>
 </header>
 
@@ -263,7 +266,61 @@
       </div>
     </div>
   </section>
+  <section id="view-soirees" class="view" hidden>
+    <div id="evList">
+      <div class="barhead">
+        <h1>Soirées</h1>
+        <p>Regroupe les fiches que tu sers pour une soirée. Tu peux les modifier pour la soirée sans toucher aux fiches de base, et donner aux clients un QR code vers le menu.</p>
+      </div>
+      <form class="card2 evnew" id="evNew">
+        <h2>Nouvelle soirée</h2>
+        <div class="row2">
+          <label><span class="lbl">Nom</span><input type="text" id="evNewName" placeholder="ex. Anniversaire de Léa" autocomplete="off"></label>
+          <label><span class="lbl">Date</span><input type="date" id="evNewDate"></label>
+        </div>
+        <div class="actions"><button class="primary" type="submit">Créer la soirée</button></div>
+      </form>
+      <ul class="cards evcards" id="evCards"></ul>
+    </div>
+
+    <div id="evOne" hidden>
+      <button class="ghost evback" id="evBack">← Toutes les soirées</button>
+      <div class="card2 evmeta">
+        <label><span class="lbl">Nom de la soirée</span><input type="text" id="evName" autocomplete="off" class="evtitle"></label>
+        <div class="row2">
+          <label><span class="lbl">Date</span><input type="date" id="evDate"></label>
+          <label><span class="lbl">Message aux clients (facultatif)</span><input type="text" id="evMsg" placeholder="ex. Happy hour de 19 h à 21 h" autocomplete="off"></label>
+        </div>
+      </div>
+
+      <div class="panehead evsechead"><h2>Les fiches de la soirée</h2><span class="hint" id="evItemsN"></span></div>
+      <ul class="evitems" id="evItems"></ul>
+
+      <div class="card2 evadd">
+        <h2>Ajouter des cocktails</h2>
+        <div class="searchbox small">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <input id="evq" type="search" placeholder="Chercher un cocktail ou une création" autocomplete="off" aria-label="Chercher un cocktail à ajouter">
+        </div>
+        <span class="lbl" id="evPickLbl"></span>
+        <div class="chips" id="evPick"></div>
+      </div>
+
+      <div class="card2 evmenu">
+        <div class="panehead"><h2>Menu client et QR code</h2></div>
+        <div id="evQR"></div>
+      </div>
+
+      <div class="actions evfoot">
+        <button class="ghost" id="evToShop">Préparer les courses</button>
+        <button class="ghost" id="evDup">Dupliquer la soirée</button>
+        <button class="ghost danger" id="evDel">Supprimer la soirée</button>
+      </div>
+    </div>
+    <datalist id="evGlasses"></datalist><datalist id="evIces"></datalist><datalist id="evTechs"></datalist>
+  </section>
 </main>
+<div id="qrPrint" class="qrprint" aria-hidden="true"></div>
 
 <div id="sheet" class="sheet" hidden>
   <div class="scrim" data-close></div>
@@ -282,5 +339,7 @@
 <script src="twist.js"></script>
 <script src="shop.js"></script>
 <script src="cocktail3d.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="soiree.js"></script>
 </body>
 </html>

@@ -220,6 +220,7 @@ $('#clearDone').onclick = () => {
   S.done = []; keep(); renderList();
 };
 
+window.CIB.addPartyMany = ns => { ns.forEach(n => addParty(n)); window.CIB.setView('shop'); scrollTo(0, 0); };
 window.CIB.addParty = n => { addParty(n); window.CIB.setView('shop'); window.CIB.closeDetail?.(); scrollTo(0, 0); };
 window.CIB.inParty = n => S.party.some(p => p[0] === n);
 window.CIB.hooks.push(renderParty);
